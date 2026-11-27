@@ -1,0 +1,9 @@
+{
+  "name": "library",
+  "private": true,
+  "description": "library.tensor.group: the index of the texts and how the apps are built.",
+  "scripts": {
+    "serve": "npx wrangler dev",
+    "deploy": "npx wrangler deploy"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "library",
+  "account_id": "cb08826ea543ac8c950a73d3a0b982b2",
+  "compatibility_date": "2026-11-01",
+  // A static site: every request is a file from ./site. No Worker code.
+  "assets": { "directory": "./site", "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "library.tensor.group", "custom_domain": true }]
+}
