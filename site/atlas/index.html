@@ -10,6 +10,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+TC:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="atlas.css">
 <script type="module" src="atlas.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Library">
+<meta name="theme-color" content="#f4efe4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14120f" media="(prefers-color-scheme: dark)">
+<script type="module" src="/share.js"></script>
 </head>
 <body data-text="both">
 <a class="skip" href="#where">Skip to the map</a>
@@ -182,6 +189,7 @@
   </section>
 
   <footer>
+    <div data-share></div>
     <p>Made by Billie Zajac, Tensor Group. The facts on this page come from the two apps’ About pages and notes, which cite pinned public-domain sources. <span id="built"></span></p>
     <p><a href="/">The Library</a> · <a href="/why/">Why</a> · <a href="/atlas/build/">How the apps are built</a> · <a href="https://tao.tensor.group">Tao Te Jing</a> · <a href="https://yijing.tensor.group">Yi Jing</a></p>
   </footer>

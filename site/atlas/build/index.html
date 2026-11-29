@@ -163,6 +163,13 @@ footer { border-top: 1px solid var(--rule); padding-top: 1.2rem; font-size: .92r
 @media (prefers-reduced-motion: reduce) { .stick, .sheet { transition: none; } }
 </style>
 
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Library">
+<meta name="theme-color" content="#f4efe4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14120f" media="(prefers-color-scheme: dark)">
+<script type="module" src="/share.js"></script>
 </head>
 <body>
 <main>
@@ -312,6 +319,7 @@ footer { border-top: 1px solid var(--rule); padding-top: 1.2rem; font-size: .92r
     </div>
   </section>
 
+  <div data-share></div>
   <footer>Made by Billie Zajac, Tensor Group. Built from the repository at commit <span class="mono">2db9457</span> (2026-11-27). Source: <a href="https://github.com/tensorgroup/tao-of-power">github.com/tensorgroup/tao-of-power</a> (MIT). <a href="/">The Library</a> · <a href="/atlas/">The Atlas</a> · <a href="/why/">Why</a></footer>
 </main>
 
