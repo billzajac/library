@@ -315,7 +315,13 @@ function readersView(d) {
   const conf = yi.find((p) => p.id === 'confucius');
   if (conf) conf.story += ' In the Tao Te Jing story, he visits Laozi to ask about ritual and comes away comparing him to a dragon.';
   const all = [...TAO_READERS.map((r) => ({ ...r, texts: r.texts || 'tao' })), ...yi];
-  const order = (r) => { const m = String(r.dates).match(/(\d+)/); const n = m ? Number(m[1]) : 0; return /BCE|legend/.test(r.dates) ? -n - (r.dates === 'legend' ? 5000 : 0) : n || ERA_ORDER[r.dates] || 0; };
+  // Named ages first ("20th c." is not year 20); then a year in the dates, negative for BCE; a legend comes first.
+  const order = (r) => {
+    if (r.dates === 'legend') return -5000;
+    if (ERA_ORDER[r.dates] != null) return ERA_ORDER[r.dates];
+    const n = Number(String(r.dates).match(/(\d+)/)?.[1] || 0);
+    return /BCE/.test(r.dates) ? -n : n;
+  };
   all.sort((a, b) => order(a) - order(b));
   fill(document.getElementById('reader-list'), all.map((r) => {
     const cls = r.texts.includes(' ') ? 'tao' : r.texts;

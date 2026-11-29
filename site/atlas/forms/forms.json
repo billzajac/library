@@ -1,0 +1,158 @@
+{
+ "道": [
+  {
+   "script": "bronze",
+   "file": "forms/道-bronze.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E9%81%93-bronze.svg",
+   "of": "道"
+  },
+  {
+   "script": "seal",
+   "file": "forms/道-seal.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E9%81%93-seal.svg",
+   "of": "道"
+  }
+ ],
+ "德": [
+  {
+   "script": "oracle",
+   "file": "forms/德-oracle.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E5%BE%B7-oracle.svg",
+   "of": "德"
+  },
+  {
+   "script": "bronze",
+   "file": "forms/德-bronze.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E5%BE%B7-bronze.svg",
+   "of": "德"
+  },
+  {
+   "script": "seal",
+   "file": "forms/德-seal.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E5%BE%B7-seal.svg",
+   "of": "德"
+  }
+ ],
+ "經": [
+  {
+   "script": "bronze",
+   "file": "forms/巠-bronze.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E5%B7%A0-bronze.svg",
+   "of": "巠"
+  },
+  {
+   "script": "seal",
+   "file": "forms/巠-seal.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E5%B7%A0-seal.svg",
+   "of": "巠"
+  }
+ ],
+ "易": [
+  {
+   "script": "oracle",
+   "file": "forms/易-oracle.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E6%98%93-oracle.svg",
+   "of": "易"
+  },
+  {
+   "script": "bronze",
+   "file": "forms/易-bronze.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E6%98%93-bronze.svg",
+   "of": "易"
+  },
+  {
+   "script": "seal",
+   "file": "forms/易-seal.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E6%98%93-seal.svg",
+   "of": "易"
+  }
+ ],
+ "無": [
+  {
+   "script": "oracle",
+   "file": "forms/無-oracle.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E7%84%A1-oracle.svg",
+   "of": "無"
+  },
+  {
+   "script": "bronze",
+   "file": "forms/無-bronze.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E7%84%A1-bronze.svg",
+   "of": "無"
+  },
+  {
+   "script": "seal",
+   "file": "forms/無-seal.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E7%84%A1-seal.svg",
+   "of": "無"
+  }
+ ],
+ "有": [
+  {
+   "script": "oracle",
+   "file": "forms/有-oracle.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E6%9C%89-oracle.svg",
+   "of": "有"
+  },
+  {
+   "script": "bronze",
+   "file": "forms/有-bronze.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E6%9C%89-bronze.svg",
+   "of": "有"
+  },
+  {
+   "script": "seal",
+   "file": "forms/有-seal.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E6%9C%89-seal.svg",
+   "of": "有"
+  }
+ ],
+ "水": [
+  {
+   "script": "oracle",
+   "file": "forms/水-oracle.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E6%B0%B4-oracle.svg",
+   "of": "水"
+  },
+  {
+   "script": "bronze",
+   "file": "forms/水-bronze.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E6%B0%B4-bronze.svg",
+   "of": "水"
+  },
+  {
+   "script": "seal",
+   "file": "forms/水-seal.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E6%B0%B4-seal.svg",
+   "of": "水"
+  }
+ ],
+ "心": [
+  {
+   "script": "oracle",
+   "file": "forms/心-oracle.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E5%BF%83-oracle.svg",
+   "of": "心"
+  },
+  {
+   "script": "bronze",
+   "file": "forms/心-bronze.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E5%BF%83-bronze.svg",
+   "of": "心"
+  },
+  {
+   "script": "seal",
+   "file": "forms/心-seal.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E5%BF%83-seal.svg",
+   "of": "心"
+  }
+ ],
+ "名": [
+  {
+   "script": "oracle",
+   "file": "forms/名-oracle.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E5%90%8D-oracle.svg",
+   "of": "名"
+  }
+ ]
+}

@@ -159,8 +159,11 @@ const people = story.PEOPLE.map((p) => ({
 const works = new Map();
 for (const [n, list] of Object.entries(culture.passages)) {
   for (const w of list) {
-    const k = w.id;
-    if (!works.has(k)) works.set(k, { id: k, kind: w.kind, title: w.title, creator: w.creator, year: w.year ?? null, link: w.link, notes: [] });
+    // The same work can carry another id, or another spelling of its maker, under each passage: merge by title,
+    // year, and kind, and keep the fullest maker line.
+    const k = `${w.title}|${w.year}|${w.kind}`.toLowerCase().replace(/[^\p{L}\p{N}|]+/gu, '');
+    if (works.has(k) && (w.creator || '').length > works.get(k).creator.length) works.get(k).creator = w.creator;
+    if (!works.has(k)) works.set(k, { id: w.id, kind: w.kind, title: w.title, creator: w.creator, year: w.year ?? null, link: w.link, notes: [] });
     // A work can answer several passages, each with its own reason, and say the opposite of only some of them.
     works.get(k).notes.push({ passage: Number(n), why: w.why, contrast: !!w.contrast });
   }

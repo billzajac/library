@@ -5,9 +5,12 @@ Each file is checked through the Commons API: it is kept only when its licence i
 Writes site/atlas/forms/<char>-<script>.svg and site/atlas/forms/forms.json ({char: [{script, file, source}]}).
 For a character with no forms on Commons, a part may stand in: 經 shows its sound part 巠.
 
-Usage: python3 scripts/vendor-forms.py
+Usage: python3 scripts/vendor-forms.py            # check licences, download what is missing, write the manifest
+       python3 scripts/vendor-forms.py --offline  # write the manifest from the files already here (each was
+                                                  # downloaded only after its public-domain licence was checked)
+A file that Commons will not send (rate limit) is skipped and reported; run the script again later for it.
 """
-import json, re, time, urllib.error, urllib.parse, urllib.request
+import json, re, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / 'site' / 'atlas' / 'forms'
@@ -18,17 +21,34 @@ UA = {'User-Agent': 'library-atlas-builder/1.0'}
 
 
 def get(url):
-    for attempt in range(8):
+    for attempt in range(4):
         try:
             return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30).read()
         except urllib.error.HTTPError as e:
-            if e.code != 429 or attempt == 7:
+            if e.code != 429 or attempt == 3:
                 raise
             time.sleep(int(e.headers.get('Retry-After') or 0) or 20 * (attempt + 1))
 
 
+def offline():
+    out = {}
+    for c in CHARS:
+        f = STAND_IN.get(c, c)
+        for s in SCRIPTS:
+            name = f'{f}-{s}.svg'
+            if (OUT / name).exists():
+                page = 'https://commons.wikimedia.org/wiki/File:' + urllib.parse.quote(name)
+                out.setdefault(c, []).append({'script': s, 'file': f'forms/{name}', 'source': page, 'of': f})
+    return out
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    if '--offline' in sys.argv:
+        out = offline()
+        (OUT / 'forms.json').write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf8')
+        print({c: [x['script'] for x in v] for c, v in out.items()})
+        return
     wanted = {c: STAND_IN.get(c, c) for c in CHARS}
     titles = [f'File:{f}-{s}.svg' for f in wanted.values() for s in SCRIPTS]
     info = {}
@@ -54,12 +74,16 @@ def main():
                 svg = (OUT / name).read_text(encoding='utf8')
             else:
                 time.sleep(2)  # Commons answers 429 to fast clients
-                svg = get(url).decode('utf8')
+                try:
+                    svg = get(url).decode('utf8')
+                except urllib.error.HTTPError as e:
+                    print(f'skip {t}: HTTP {e.code}; run again later')
+                    continue
             # The page shows these through <img>, and site/_headers sends a CSP for /atlas/forms/, so a script could
             # not run anyway. Refuse active content all the same: event attributes, scripts, animation, styles,
             # embedded documents, and any link that is not to an anchor in the same file.
             if re.search(r'<script|[\s/"\']on[a-z]+\s*=|<foreignObject|<iframe|<embed|<object|<animate|<set\b|<style|@import|'
-                         r'(xlink:)?href\s*=\s*["\']?(?!#)', svg, re.I):
+                         r'(xlink:)?href\s*=\s*(?!["\']?#)', svg, re.I):
                 print(f'skip {t}: active content')
                 continue
             (OUT / name).write_text(svg, encoding='utf8')
