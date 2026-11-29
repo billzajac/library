@@ -153,6 +153,78 @@
    "file": "forms/名-oracle.svg",
    "source": "https://commons.wikimedia.org/wiki/File:%E5%90%8D-oracle.svg",
    "of": "名"
+  },
+  {
+   "script": "bronze",
+   "file": "forms/名-bronze.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E5%90%8D-bronze.svg",
+   "of": "名"
+  },
+  {
+   "script": "seal",
+   "file": "forms/名-seal.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E5%90%8D-seal.svg",
+   "of": "名"
+  }
+ ],
+ "谷": [
+  {
+   "script": "oracle",
+   "file": "forms/谷-oracle.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E8%B0%B7-oracle.svg",
+   "of": "谷"
+  },
+  {
+   "script": "bronze",
+   "file": "forms/谷-bronze.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E8%B0%B7-bronze.svg",
+   "of": "谷"
+  },
+  {
+   "script": "seal",
+   "file": "forms/谷-seal.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E8%B0%B7-seal.svg",
+   "of": "谷"
+  }
+ ],
+ "母": [
+  {
+   "script": "oracle",
+   "file": "forms/母-oracle.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E6%AF%8D-oracle.svg",
+   "of": "母"
+  },
+  {
+   "script": "bronze",
+   "file": "forms/母-bronze.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E6%AF%8D-bronze.svg",
+   "of": "母"
+  },
+  {
+   "script": "seal",
+   "file": "forms/母-seal.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E6%AF%8D-seal.svg",
+   "of": "母"
+  }
+ ],
+ "一": [
+  {
+   "script": "oracle",
+   "file": "forms/一-oracle.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E4%B8%80-oracle.svg",
+   "of": "一"
+  },
+  {
+   "script": "bronze",
+   "file": "forms/一-bronze.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E4%B8%80-bronze.svg",
+   "of": "一"
+  },
+  {
+   "script": "seal",
+   "file": "forms/一-seal.svg",
+   "source": "https://commons.wikimedia.org/wiki/File:%E4%B8%80-seal.svg",
+   "of": "一"
   }
  ]
 }
