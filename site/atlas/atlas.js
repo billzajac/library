@@ -294,7 +294,7 @@ const TAO_READERS = [
   { zh: '遷', name: 'Sima Qian', dates: 'c. 94 BCE', wiki: 'Sima_Qian', story: 'The historian whose Records of the Grand Historian hold the oldest life of Laozi. He named two other men who might be Laozi, and was not sure himself.' },
   { zh: '韓', name: 'Han Fei', dates: 'Warring States', wiki: 'Han_Fei', story: 'The oldest surviving commentary, on selected passages, is kept in the Han Feizi, a book credited to the philosopher Han Fei. It reads the text as advice on how to rule, and parts of it as advice on care of the self.' },
   { zh: '竇', name: 'Empress Dowager Dou', dates: 'early Han', wiki: 'Empress_Dou_(Wen)', story: 'Sima Qian says she made the emperor, the crown prince, and her own clan read the Yellow Emperor and the Laozi. Early Han rule under “Huang-Lao” thought: light taxes, few laws.' },
-  { zh: '河', name: 'Heshang Gong', dates: 'Eastern Han', wiki: 'Heshang_Gong', story: 'A commentary credited to a legendary “Old Man by the River” reads the text on two levels: how to govern a state, and how to nourish the body for a long life.' },
+  { zh: '河', name: 'Heshang Gong', dates: 'Han, by tradition', wiki: 'Heshang_Gong', story: 'A commentary credited to a legendary “Old Man by the River” reads the text on two levels: how to govern a state, and how to nourish the body for a long life.' },
   { zh: '師', name: 'The Celestial Masters', dates: '2nd c. CE', wiki: 'Way_of_the_Celestial_Masters', story: 'The first organized Daoist religion. They recited the text as scripture, after Laozi had become a god.' },
   { zh: '弼', name: 'Wang Bi', dates: '226–249', wiki: 'Wang_Bi', texts: 'tao yi', story: 'He died at 23. His commentary made the Tao Te Jing a work of philosophy about being and non-being; his reading of the Yi Jing set aside the number codes and read each hexagram as a situation.' },
   { zh: '玄', name: 'Emperor Xuanzong', dates: 'Tang', wiki: 'Emperor_Xuanzong_of_Tang', story: 'The ruling Li family claimed Laozi as its ancestor. Xuanzong wrote his own commentary and ordered every household to keep a copy.' },
@@ -331,7 +331,7 @@ function readersView(d) {
       h('p', { class: 'st' }, r.story, ' ', r.wiki ? ext(wiki(r.wiki), 'Wikipedia') : null));
   }));
 }
-const ERA_ORDER = { 'Warring States': -350, 'early Han': -180, 'Eastern Han': 100, '2nd c. CE': 150, 'Tang': 700, 'Ming founder': 1368, '1890s': 1890, '20th c.': 1930, 'our time': 1990 };
+const ERA_ORDER = { 'Warring States': -350, 'early Han': -180, 'Han, by tradition': 100, '2nd c. CE': 150, 'Tang': 700, 'Ming founder': 1368, '1890s': 1890, '20th c.': 1930, 'our time': 1990 };
 
 // ---- Echoes --------------------------------------------------------------------------------------------------------
 const KIND = { film: 'Film', novel: 'Novel', song: 'Song', tv: 'TV', book: 'Book', poem: 'Poem', 'short-story': 'Short story', game: 'Game',
