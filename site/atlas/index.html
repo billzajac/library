@@ -16,12 +16,14 @@
 <meta name="apple-mobile-web-app-title" content="Library">
 <meta name="theme-color" content="#f4efe4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14120f" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/share-menu.css">
 <script type="module" src="/share.js"></script>
 </head>
 <body data-text="both">
 <a class="skip" href="#where">Skip to the map</a>
 <nav class="top" aria-label="Site">
   <a href="/">The Library</a><a href="/atlas/" aria-current="page">The Atlas</a><a href="/why/">Why</a><a href="/atlas/build/">How the apps are built</a>
+  <div class="share-slot" data-share></div>
 </nav>
 <main>
   <header class="hero">
@@ -189,7 +191,6 @@
   </section>
 
   <footer>
-    <div data-share></div>
     <p>Made by Billie Zajac, Tensor Group. The facts on this page come from the two apps’ About pages and notes, which cite pinned public-domain sources. <span id="built"></span></p>
     <p><a href="/">The Library</a> · <a href="/why/">Why</a> · <a href="/atlas/build/">How the apps are built</a> · <a href="https://tao.tensor.group">Tao Te Jing</a> · <a href="https://yijing.tensor.group">Yi Jing</a></p>
   </footer>

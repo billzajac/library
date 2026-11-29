@@ -1,0 +1,18 @@
+/* The Share button at the top right (share-menu.js). Same rules in each site; uses its --paper, --ink, --seal. */
+.share-slot { margin-left: auto; }
+.share-menu { position: relative; }
+.share-toggle { appearance: none; border: 0; background: none; color: var(--ink-3, var(--ink-2)); width: 44px; height: 44px; border-radius: 50%; display: inline-grid; place-items: center; cursor: pointer; padding: 0; }
+.share-toggle:hover, .share-toggle[aria-expanded="true"] { color: var(--seal); background: var(--paper-2); }
+.share-pop { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; width: min(19rem, calc(100vw - 2rem)); background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .2); padding: .35rem; display: grid; gap: .1rem; text-align: left; font-size: 1rem; line-height: 1.45; }
+.share-item { appearance: none; border: 0; background: none; text-align: left; font: inherit; color: var(--ink); padding: .55rem .75rem; border-radius: 8px; min-height: 44px; cursor: pointer; }
+.share-item:hover, .share-item:focus-visible { background: var(--paper-2); }
+.share-help { padding: .2rem .75rem .6rem; color: var(--ink-2); font-size: .95rem; display: grid; gap: .5rem; }
+.share-help p, .share-help ol { margin: 0; }
+.share-help ol { padding-left: 1.2rem; display: grid; gap: .35rem; }
+.share-help b { color: var(--ink); font-weight: 600; }
+.share-glyph { display: block; }
+.share-help .share-glyph { display: inline; vertical-align: -3px; }
+.share-status { padding: 0 .75rem .4rem; font-size: .9rem; color: var(--ink-2); }
+.share-status:empty { display: none; }
+.share-pop[hidden], .share-item[hidden], .share-help[hidden] { display: none; }
+.top-row { display: flex; align-items: center; gap: 1rem; }

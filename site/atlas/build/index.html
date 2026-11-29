@@ -169,11 +169,12 @@ footer { border-top: 1px solid var(--rule); padding-top: 1.2rem; font-size: .92r
 <meta name="apple-mobile-web-app-title" content="Library">
 <meta name="theme-color" content="#f4efe4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14120f" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/share-menu.css">
 <script type="module" src="/share.js"></script>
 </head>
 <body>
 <main>
-  <nav class="small"><a href="/">The Library</a> · <a href="/atlas/">The Atlas</a> · <span>How the apps are built</span></nav>
+  <div class="top-row"><nav class="small"><a href="/">The Library</a> · <a href="/atlas/">The Atlas</a> · <span>How the apps are built</span></nav><div class="share-slot" data-share></div></div>
   <header class="hero">
     <div class="hero-copy">
       <div class="seal-row"><span class="seal" lang="zh-Hant" aria-hidden="true">道</span><span class="eyebrow">the Atlas · how the apps are built</span></div>
@@ -319,7 +320,6 @@ footer { border-top: 1px solid var(--rule); padding-top: 1.2rem; font-size: .92r
     </div>
   </section>
 
-  <div data-share></div>
   <footer>Made by Billie Zajac, Tensor Group. Built from the repository at commit <span class="mono">2db9457</span> (2026-11-27). Source: <a href="https://github.com/tensorgroup/tao-of-power">github.com/tensorgroup/tao-of-power</a> (MIT). <a href="/">The Library</a> · <a href="/atlas/">The Atlas</a> · <a href="/why/">Why</a></footer>
 </main>
 
