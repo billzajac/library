@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { loadModel, embed, toInt8, bytesHash, searchResults } from '../site/search/core.js';
+import { loadIndex, loadModel, embed, toInt8, bytesHash, searchResults } from '../site/search/core.js';
 import { mergeBooks, checkBook, loadBooks, loadExcerpts } from '../site/search/data.js';
 
 const dir = new URL('../site/model/', import.meta.url);
@@ -33,7 +33,7 @@ function makeBook(id, title, rows) {
 const tao = () => makeBook('tao', 'Tao Te Ching', [
   ['passage', 'The best is like water', 'The best is like water. Water benefits all things and does not compete.'],
   ['note', 'On the mountain', 'A hill rises above the plain and the clouds gather there.'],
-  ['passage', 'Thirty spokes', 'Thirty spokes share one hub; the empty centre makes the wheel useful.'],
+  ['passage', 'Thirty spokes', 'Thirty spokes share one hub; the empty centre makes the wheel useful. 井'],
 ]);
 const yi = () => makeBook('yijing', 'Yi Jing', [
   ['passage', 'The well', 'The town may change but the well does not change. The well draws water for all.'],
@@ -73,6 +73,7 @@ test('a Han-only query gives word matches only; a Chinese-only doc is never a me
   const han = searchResults(model, '井', index);
   assert.ok(han.length > 0);
   assert.ok(han.every(([, , e]) => e));
+  assert.deepEqual([...new Set(han.map(([d]) => index.docs[d].book))].sort(), ['tao', 'yijing']);
   const en = searchResults(model, 'water', index);
   for (const [d, , e] of en) if (!e) assert.notEqual(index.docs[d].title, 'Chinese only');
 });
@@ -83,6 +84,7 @@ test('checkBook names the reason to skip a book', () => {
   assert.equal(checkBook(ix, { ...lib, vecsHash: 'deadbeef' }), 'mismatch');
   assert.equal(checkBook(ix, { ...lib, v: 2 }), 'version');
   assert.equal(checkBook({ ...ix, model: 'other' }, lib), 'model');
+  assert.equal(checkBook(ix, { ...lib, docs: lib.docs.slice(1) }), 'mismatch', 'one library.json entry per doc');
 });
 
 // A fetchFn over fixture books keyed by origin; `bad` changes one book.
@@ -126,4 +128,20 @@ test('loadExcerpts returns the list, or null on a hash mismatch', async () => {
   const { books: map } = mergeBooks(books);
   assert.deepEqual(await loadExcerpts(map.tao, { fetchFn: fakeFetch(books) }), ['a', 'b', 'c']);
   assert.equal(await loadExcerpts(map.tao, { fetchFn: fakeFetch(books, { excerpts: { tao: { vecsHash: 'deadbeef' } } }) }), null);
+});
+
+test('loadExcerpts returns null for another version, a failed fetch, or bad JSON', async () => {
+  const books = [tao(), yi()];
+  const { books: map } = mergeBooks(books);
+  assert.equal(await loadExcerpts(map.tao, { fetchFn: fakeFetch(books, { excerpts: { tao: { v: 2 } } }) }), null);
+  assert.equal(await loadExcerpts(map.tao, { fetchFn: fakeFetch(books, { fail: 'tao' }) }), null);
+  const badJson = async () => ({ ok: true, json: async () => { throw new SyntaxError('bad'); } });
+  assert.equal(await loadExcerpts(map.tao, { fetchFn: badJson }), null);
+});
+
+test('mergeBooks uses a part\'s loaded idx and does not load its index again', () => {
+  const a = tao();
+  const idx = loadIndex(a.ix, a.vecs);
+  const { index } = mergeBooks([{ ...a, vecs: new ArrayBuffer(0), idx }]); // loadIndex would throw on this vecs
+  assert.equal(index.docs.length, 3);
 });

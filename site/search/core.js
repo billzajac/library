@@ -1,4 +1,4 @@
-// Copy of book-of-changes app/js/core/search.js + the ranking of core/search-view.js; keep alike.
+// Copy of book-of-changes app/js/core/search.js (without makeSearchData and its CacheStorage helpers) + the ranking of core/search-view.js; keep alike.
 // Static-embedding search: a BERT WordPiece tokenizer and a Model2Vec-style lookup. (Core.)
 // A text's vector is the mean of its tokens' vectors, normalized. No neural network runs here: the
 // model is a table of 4-bit token vectors (app/model/). Pure functions, used by the browser and by

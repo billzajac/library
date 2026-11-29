@@ -3,12 +3,13 @@
 import { loadIndex, loadModel as buildModel, MODEL } from './core.js';
 
 /**
- * Merge per-book data. parts: [{ book: { id, title, origin }, ix, vecs (ArrayBuffer), lib }].
+ * Merge per-book data. parts: [{ book: { id, title, origin }, ix, vecs (ArrayBuffer), lib, idx? }]; idx is the
+ * loadIndex() result when the caller has it (loadBooks), else it is made here.
  * index: what rank() reads, over all books; each doc keeps its fields and adds book (id), href, context,
  * label, and n (its place in its own book). books: id -> { title, origin, offset, count, vecsHash }.
  */
 export function mergeBooks(parts) {
-  const loaded = parts.map((p) => ({ ...p, idx: loadIndex(p.ix, p.vecs) }));
+  const loaded = parts.map((p) => ({ ...p, idx: p.idx ?? loadIndex(p.ix, p.vecs) }));
   const total = loaded.reduce((n, p) => n + p.idx.docs.length, 0);
   const dim = loaded[0]?.idx.dim ?? 0;
   const vecs = new Int8Array(total * dim);
@@ -32,7 +33,7 @@ export function mergeBooks(parts) {
 /** null when the book's files can merge; else the reason to skip it: 'version', 'mismatch', or 'model'. */
 export function checkBook(ix, lib) {
   if (lib?.v !== 1) return 'version';
-  if (ix?.vecsHash !== lib.vecsHash) return 'mismatch';
+  if (ix?.vecsHash !== lib.vecsHash || lib.docs?.length !== ix.docs?.length) return 'mismatch';
   if (ix.model !== MODEL) return 'model';
   return null;
 }
@@ -56,8 +57,8 @@ export async function loadBooks(list, { fetchFn = (...a) => fetch(...a) } = {}) 
         get(fetchFn, file(book, 'library.json'), 'json'),
       ]);
       if (checkBook(ix, lib)) return { book, bad: true };
-      loadIndex(ix, vecs); // throws when vecs.bin is not the one index.json names
-      return { book, ix, vecs, lib };
+      const idx = loadIndex(ix, vecs); // throws when vecs.bin is not the one index.json names
+      return { book, ix, vecs, lib, idx };
     } catch {
       return { book, bad: true };
     }
@@ -67,10 +68,14 @@ export async function loadBooks(list, { fetchFn = (...a) => fetch(...a) } = {}) 
   return { index, books, missing };
 }
 
-/** The long excerpts of a book (one per doc), or null when excerpts.json is not the one built with its index. */
+/** The long excerpts of a book (one per doc), or null when excerpts.json is missing, fails to load, has another version, or is not the one built with its index. */
 export async function loadExcerpts(book, { fetchFn = (...a) => fetch(...a) } = {}) {
-  const ex = await get(fetchFn, file(book, 'excerpts.json'), 'json');
-  return ex.vecsHash === book.vecsHash ? ex.excerpts : null;
+  try {
+    const ex = await get(fetchFn, file(book, 'excerpts.json'), 'json');
+    return ex.v === 1 && ex.vecsHash === book.vecsHash ? ex.excerpts : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The meaning model, from this site (/model/). */
