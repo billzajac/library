@@ -215,6 +215,12 @@ const yiPlaces = [
   { lon: 120.38, lat: 36.07, name: 'Qingdao', what: 'where Richard Wilhelm made his German translation (1924) with the scholar Lao Naixuan', side: 'right', type: 'place' },
 ];
 for (const p of yiPlaces) places.push({ ...p, texts: ['yi'] });
+// Both apps name these two (Tao: About map; Yi: About, “What the record shows”).
+for (const name of ['Anyang', 'Zhouyuan']) {
+  const p = places.find((x) => x.name === name);
+  if (!p) throw new Error(`${name} is missing from the Tao app's map`);
+  p.texts.push('yi');
+}
 places.find((p) => p.name === 'Beijing').ref = true; // a reference point, not part of either story
 const mw = places.find((p) => p.name === 'Mawangdui tomb');
 mw.texts.push('yi');
