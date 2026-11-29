@@ -234,8 +234,7 @@ const HERE = {
   tao: [[/on this site/g, 'in the Tao Te Jing app'], [/in this app/g, 'in the Tao Te Jing app']],
   yi: [[/that you read on this site/g, 'that the Yi Jing app translates'], [/You can see it on the Browse page\./g, 'The Yi Jing app’s Browse page shows it.'],
     [/Try it under Binary and logic\./g, 'The Yi Jing app’s About page lets you try it.'], [/The notes on this site quote/g, 'The Yi Jing app’s notes quote'],
-    [/The painting on the Cast page shows him\./g, 'A painting of him is in the gallery below.'], [/the one this site quotes/g, 'the one the Yi Jing app quotes'],
-    [/^He read the book so often/, 'The story says that he read the book so often']],
+    [/The painting on the Cast page shows him\./g, 'A painting of him is in the gallery below.'], [/the one this site quotes/g, 'the one the Yi Jing app quotes']],
 };
 const here = (t, str) => HERE[t].reduce((x, [re, to]) => x.replace(re, to), str);
 for (const e of eras) { e.note = here('tao', e.note); for (const t of e.tao) t.text = here('tao', t.text); }

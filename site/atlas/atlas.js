@@ -144,13 +144,13 @@ function ribbonView(d, look) {
       h('div', { class: 'era-cols' },
         h('div', { class: 'era-col tao', 'data-texts': 'tao' }, h('h4', { text: 'The Tao Te Jing in this age' }),
           e.tao.length ? e.tao.map((t) => h('div', { class: 'era-item' }, h('b', { text: t.label }), h('p', { text: t.text })))
-            : h('p', { class: 'era-empty', text: cur === 0 ? 'Not yet written. Its words were still a road and a power, not a book.' : 'Nothing new is recorded here for this age.' })),
+            : h('p', { class: 'era-empty', text: cur === 0 ? 'The Tao Te Jing had not yet been written.' : 'The Atlas has no entry for this book in this period.' })),
         h('div', { class: 'era-col yi', 'data-texts': 'yi' }, h('h4', { text: 'The Yi Jing in this age' }),
           events.length ? events.map((ev) => {
             const ph = ev.photo && d.art.find((a) => a.id === ev.photo);
             return h('div', { class: 'era-item' }, h('span', { class: 'when', text: ev.when }), h('b', { text: ev.book }), h('p', { text: ev.more }),
               ph ? h('div', { class: 'thumbs' }, thumb(ph, () => look.open(ph, [ph]))) : null);
-          }) : h('p', { class: 'era-empty', text: 'Nothing new is recorded here for this age.' })),
+          }) : h('p', { class: 'era-empty', text: 'The Atlas has no entry for this book in this period.' })),
         events.length ? h('div', { class: 'era-col world', 'data-texts': 'yi' }, h('h4', { text: 'Elsewhere in the world' }),
           events.map((ev) => h('div', { class: 'era-item' }, h('span', { class: 'when', text: ev.when }), h('p', { text: ev.world })))) : null));
   };
@@ -313,7 +313,7 @@ function readersView(d) {
   const legge = yi.find((p) => p.id === 'legge');
   if (legge) legge.story += ' He published his English Tao Te Jing in 1891; the Tao app shows it for comparison.';
   const conf = yi.find((p) => p.id === 'confucius');
-  if (conf) conf.story += ' In the Tao Te Jing story, he visits Laozi to ask about ritual and comes away comparing him to a dragon.';
+  if (conf) conf.story += ' Sima Qian tells a story in which Confucius visits Laozi to ask about ritual. Afterward, Confucius compares Laozi to a dragon.';
   const all = [...TAO_READERS.map((r) => ({ ...r, texts: r.texts || 'tao' })), ...yi];
   // Named ages first ("20th c." is not year 20); then a year in the dates, negative for BCE; a legend comes first.
   const order = (r) => {
