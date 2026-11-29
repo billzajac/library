@@ -56,3 +56,7 @@ nav.back { font-size: 1rem; }
 .faq summary::before { content: "+"; font: 500 1rem var(--mono); color: var(--seal); width: 1rem; flex: none; }
 .faq details[open] summary::before { content: "–"; }
 .faq details > div { display: grid; gap: .7rem; padding: .3rem 0 .4rem 1.6rem; color: var(--ink-2); }
+.home-search { display: flex; gap: .5rem; }
+.home-search input { flex: 1; min-width: 0; font: inherit; font-size: 1.1rem; padding: .7rem .9rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); }
+.home-search input:focus { outline: 2px solid var(--seal); outline-offset: 1px; }
+.home-search button { appearance: none; font: inherit; min-height: 44px; padding: .2rem 1.1rem; border: 1px solid var(--seal); border-radius: 10px; background: var(--seal); color: var(--seal-ink); cursor: pointer; }

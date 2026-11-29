@@ -1,0 +1,50 @@
+/* The search page and its drawer. Uses the tokens of /style.css. */
+.search-form { display: grid; gap: .8rem; }
+.search-box { position: relative; }
+.search-box input { width: 100%; font: inherit; font-size: 1.1rem; padding: .7rem 2.9rem .7rem .9rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); }
+.search-box input:focus { outline: 2px solid var(--seal); outline-offset: 1px; }
+.search-box input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+.search-clear { appearance: none; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; padding: 0; border-radius: 50%; background: none; color: var(--ink-3); display: inline-grid; place-items: center; cursor: pointer; }
+.search-clear:hover, .search-clear:focus-visible { color: var(--ink); background: var(--paper-2); }
+.search-clear[hidden] { display: none; }
+.filters { display: flex; flex-wrap: wrap; gap: .4rem; }
+.pill { appearance: none; font: inherit; font-size: .98rem; min-height: 44px; padding: .2rem .95rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); color: var(--ink-2); cursor: pointer; }
+.pill[aria-pressed="true"] { border-color: var(--seal); color: var(--seal); }
+.search-status { min-height: 1.2em; font-size: .95rem; margin: 0; }
+.results-label { margin: 0 0 .3rem; font: inherit; font-size: .9rem; font-weight: 400; color: var(--ink-3); letter-spacing: .04em; }
+.results-label[hidden], .results[hidden] { display: none; }
+.results { list-style: none; padding: 0; margin: 0 0 1.5rem; }
+.result { border-bottom: 1px solid var(--rule); padding: .35rem 0; }
+.r-main { display: grid; gap: .1rem; width: 100%; appearance: none; border: 0; background: none; padding: .45rem 0; text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: 44px; }
+.r-book, .r-kind { font: 500 .72rem/1.3 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--seal); }
+.r-kind { color: var(--ink-3); }
+.r-title { font-size: 1.15rem; color: var(--ink); overflow-wrap: anywhere; }
+.r-snip { font-size: .98rem; color: var(--ink-2); overflow-wrap: anywhere; }
+.search-results { display: grid; gap: .6rem; }
+
+.drawer-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .4); z-index: 40; }
+.drawer { position: fixed; z-index: 41; background: var(--paper); color: var(--ink); display: grid; grid-template-rows: auto auto minmax(0, 1fr); overflow: hidden; box-shadow: 0 -10px 30px rgba(0, 0, 0, .25); }
+.drawer-grab { width: 2.5rem; height: 5px; border-radius: 3px; background: var(--rule); margin: .6rem auto .2rem; touch-action: none; }
+.drawer-head { display: flex; gap: .8rem; align-items: flex-start; padding: .3rem 1rem .6rem 1.2rem; touch-action: none; }
+.drawer-ttl { display: grid; gap: .35rem; flex: 1; min-width: 0; }
+.drawer-title { font-size: 1.5rem; overflow-wrap: anywhere; }
+.drawer-close { appearance: none; border: 0; background: none; color: var(--ink-3); font: 400 1.8rem/1 var(--serif); width: 44px; height: 44px; border-radius: 50%; cursor: pointer; flex: none; }
+.drawer-close:hover, .drawer-close:focus-visible { color: var(--ink); background: var(--paper-2); }
+.drawer-body { overflow-y: auto; padding: .2rem 1.2rem calc(1.4rem + env(safe-area-inset-bottom, 0px)); display: grid; gap: .8rem; align-content: start; }
+.drawer-context { color: var(--ink-3); font-size: .98rem; }
+.drawer-text { color: var(--ink-2); overflow-wrap: anywhere; }
+.drawer-note { font-size: .95rem; }
+.drawer-link { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; padding: .3rem 1.1rem; border: 1px solid var(--seal); border-radius: 999px; text-decoration: none; color: var(--seal); }
+.drawer-link:hover { background: var(--seal); color: var(--seal-ink); }
+@media (max-width: 47.99rem) {
+  .drawer { left: 0; right: 0; bottom: 0; max-height: 80dvh; border-radius: 16px 16px 0 0; border-top: 1px solid var(--rule); }
+}
+@media (min-width: 48rem) {
+  .drawer { top: 0; right: 0; bottom: 0; width: min(28rem, 40vw); border-left: 1px solid var(--rule); box-shadow: -10px 0 30px rgba(0, 0, 0, .25); }
+  .drawer-grab { display: none; }
+  .drawer-head { padding-top: 1.2rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drawer { animation: drawer-in .2s ease-out; }
+  @keyframes drawer-in { from { opacity: 0; transform: translateY(16px); } }
+}

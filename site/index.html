@@ -17,6 +17,7 @@
 <meta name="theme-color" content="#14120f" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="/share-menu.css">
 <script type="module" src="/share.js"></script>
+<script type="module" src="/home-search.js"></script>
 </head>
 <body>
 <main>
@@ -24,6 +25,10 @@
     <div class="seal-row"><span class="seal" lang="zh-Hant" aria-hidden="true">書</span><span class="eyebrow">library.tensor.group</span><div class="share-slot" data-share></div></div>
     <h1>The Library</h1>
     <p class="lede">Old texts, read slowly. Each one gets a small app: the source language first, a new English translation made from it, and the depth one tap away.</p>
+    <form class="home-search" id="home-search" role="search" action="/search/">
+      <input name="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="An idea, a feeling, a name…" aria-label="Search the Library">
+      <button type="submit">Search</button>
+    </form>
   </header>
 
   <section aria-labelledby="texts">
