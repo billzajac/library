@@ -1,11 +1,11 @@
 // A small Share button for the top right of a page. It opens a menu: "Share this page" (the phone's share
 // sheet, or copy the link) and "Add to Home Screen" (the browser's own offer, or steps for iPhone and Android).
-// One copy of this file lives in each site (the Library, the Tao Te Jing app, the Yi Jing app): keep them alike.
+// One copy of this file lives in each reading site (the Library and each book's app): keep the copies alike.
 // No dependencies, no inline styles (the apps' CSP forbids them): each site styles .share-menu in its CSS.
 //
 //   mountShareMenu(slot, { url, title, after, onEvent })
 //     url()   → the link to share (default: this page without its hash)
-//     title   → the share title (default: document.title)
+//     title() → the share title (default: document.title)
 //     after() → nodes shown under the iPhone steps (what the icon opens), or null
 //     onEvent(name, detail) → optional, for analytics ('share' | 'install')
 
@@ -42,8 +42,10 @@ function glyph(size) {
 
 let deferred = null;
 let installed = false;
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; });
-addEventListener('appinstalled', () => { deferred = null; installed = true; });
+if (typeof addEventListener === 'function') { // not in Node, where the tests import installMode
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; });
+  addEventListener('appinstalled', () => { deferred = null; installed = true; });
+}
 
 function currentMode() {
   let standalone = installed;
@@ -69,7 +71,7 @@ function hint(mode, after) {
   return [];
 }
 
-export function mountShareMenu(slot, { url = () => location.href.split('#')[0], title, after = null, onEvent = () => {} } = {}) {
+export function mountShareMenu(slot, { url = () => location.href.split('#')[0], title = () => document.title, after = null, onEvent = () => {} } = {}) {
   if (!slot) return;
   const id = `share-menu-${Math.random().toString(36).slice(2, 8)}`;
   const toggle = el('button', { type: 'button', class: 'share-toggle', 'aria-label': 'Share or add to Home Screen', 'aria-expanded': 'false', 'aria-controls': id }, glyph(18));
@@ -94,13 +96,14 @@ export function mountShareMenu(slot, { url = () => location.href.split('#')[0], 
   toggle.addEventListener('click', () => open(menu.hidden));
   document.addEventListener('click', (e) => { if (!menu.hidden && !slot.contains(e.target)) open(false); });
   slot.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { open(false); toggle.focus(); } });
+  addEventListener('hashchange', () => { if (!menu.hidden) open(false); }); // a page change inside the app
 
   let timer = 0;
   const say = (t) => { status.textContent = t; clearTimeout(timer); timer = setTimeout(() => { status.textContent = ''; }, 2500); };
   shareItem.addEventListener('click', async () => {
     const link = url();
     if (navigator.share) {
-      try { await navigator.share({ title: title || document.title, url: link }); onEvent('share'); open(false); return; } catch (e) { if (e?.name === 'AbortError') return; }
+      try { await navigator.share({ title: title(), url: link }); onEvent('share'); open(false); return; } catch (e) { if (e?.name === 'AbortError') return; }
     }
     try { await navigator.clipboard.writeText(link); onEvent('share'); say('Link copied.'); } catch { say(`Copy this link: ${link}`); }
   });
