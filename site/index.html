@@ -25,9 +25,11 @@
     <div class="seal-row"><span class="seal" lang="zh-Hant" aria-hidden="true">書</span><span class="eyebrow">library.tensor.group</span><div class="share-slot" data-share></div></div>
     <h1>The Library</h1>
     <p class="lede">Old texts, read slowly. Each one gets a small app: the source language first, a new English translation made from it, and the depth one tap away.</p>
-    <form class="home-search" id="home-search" role="search" action="/search/">
-      <input name="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="An idea, a feeling, a name…" aria-label="Search the Library">
-      <button type="submit">Search</button>
+    <form class="home-search" id="home-search" role="search">
+      <input id="home-q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="An idea, a feeling, a name…" aria-label="Search the Library">
+      <button type="submit" aria-label="Search">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15 15l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
     </form>
   </header>
 

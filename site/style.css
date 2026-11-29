@@ -59,4 +59,5 @@ nav.back { font-size: 1rem; }
 .home-search { display: flex; gap: .5rem; }
 .home-search input { flex: 1; min-width: 0; font: inherit; font-size: 1.1rem; padding: .7rem .9rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); }
 .home-search input:focus { outline: 2px solid var(--seal); outline-offset: 1px; }
-.home-search button { appearance: none; font: inherit; min-height: 44px; padding: .2rem 1.1rem; border: 1px solid var(--seal); border-radius: 10px; background: var(--seal); color: var(--seal-ink); cursor: pointer; }
+.home-search button { appearance: none; flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink-2); cursor: pointer; }
+.home-search button:hover, .home-search button:focus-visible { color: var(--seal); border-color: var(--seal); }

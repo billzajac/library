@@ -16,12 +16,16 @@ export const hashFor = (q) => (q ? '#q=' + encodeURIComponent(q) : '');
 if (typeof document !== 'undefined') start();
 
 async function start() {
-  const list = await fetch('/search/books.json').then((r) => r.json());
   const $ = (id) => document.getElementById(id);
   const input = $('q'), clearBtn = $('clear'), form = $('search-form'), status = $('status'), pills = $('filters');
   const words = $('words'), ideasLabel = $('ideas-label'), ideas = $('ideas');
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  let list;
+  try { list = await fetch('/search/books.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }); } catch {
+    status.textContent = 'The book list could not load.';
+    return;
+  }
   let filter = 'all';
   let model = null, data = null; // data: { index, books, missing }
   let loading = null; // the promise of the first load
@@ -49,17 +53,18 @@ async function start() {
     const btn = el('button', 'r-main');
     btn.type = 'button';
     btn.append(el('span', 'r-book', book.title), el('span', 'r-kind', doc.label || ''), el('span', 'r-title', doc.title), el('span', 'r-snip', doc.snippet || ''));
-    btn.addEventListener('click', () => open(d));
+    btn.addEventListener('click', () => open(d, btn));
     li.append(btn);
     return li;
   };
 
-  const open = (d) => {
+  const open = (d, opener) => {
     const doc = data.index.docs[d];
     const book = data.books[doc.book];
     const ex = excerpts[doc.book];
+    // openDoc is set after openDrawer(): opening one drawer over another closes the first, and its onClose clears openDoc.
+    openDrawer({ doc, book, excerpt: Array.isArray(ex) ? ex[doc.n] : null, loading: ex === undefined || ex === 'loading', opener, onClose: () => { openDoc = null; } });
     openDoc = { d, id: doc.book };
-    openDrawer({ doc, book, excerpt: Array.isArray(ex) ? ex[doc.n] : null, onClose: () => { openDoc = null; } });
     if (ex === undefined) fetchExcerpts(doc.book);
   };
 
@@ -68,7 +73,7 @@ async function start() {
     excerpts[id] = 'loading';
     loadExcerpts(data.books[id]).then((ex) => {
       excerpts[id] = ex;
-      if (ex && openDoc && openDoc.id === id) setExcerpt(ex[data.index.docs[openDoc.d].n]);
+      if (openDoc && openDoc.id === id) setExcerpt(ex ? ex[data.index.docs[openDoc.d].n] : null);
     });
   };
 
@@ -88,12 +93,15 @@ async function start() {
     const q = input.value.trim();
     history.replaceState(null, '', hashFor(q) || location.pathname);
     clearBtn.hidden = !input.value;
-    const scroll = reveal;
+    // Scroll only when the results show at once. A first search awaits the 4 MB load below; scrolling seconds
+    // later would move a page the reader is already reading, so it does not scroll (as in the books).
+    let scroll = reveal;
     reveal = false;
     words.replaceChildren(); ideas.replaceChildren();
     ideas.hidden = ideasLabel.hidden = true;
     if (!q) { status.textContent = ''; return; }
     if (!data) {
+      scroll = false;
       try { await load(); } catch { status.textContent = 'Search could not load. Check the connection and try again.'; loading = null; return; }
       if (input.value.trim() !== q) return; // the reader typed on: a newer run owns the page
     }

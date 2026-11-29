@@ -16,17 +16,23 @@ test('hashFor writes #q=', () => {
 });
 
 const doc = { type: 'passage', title: 'Passage 8', snippet: 'Water benefits.', href: '#/p/8', context: 'Chapter 8', label: 'Passage' };
-const book = { title: 'Tao Te Ching', origin: 'https://tao.tensor.group' };
+const book = { title: 'Tao Te Jing', origin: 'https://tao.tensor.group' };
 
 test('drawerContent before the excerpt arrives', () => {
   const c = drawerContent(doc, book, null);
   assert.equal(c.text, 'Water benefits.');
   assert.equal(c.loading, true);
   assert.equal(c.href, 'https://tao.tensor.group/#/p/8');
-  assert.equal(c.linkText, 'Read it in Tao Te Ching →');
+  assert.equal(c.linkText, 'Read it in Tao Te Jing →');
   assert.equal(c.title, 'Passage 8');
   assert.equal(c.context, 'Chapter 8');
-  assert.equal(c.kind, 'Tao Te Ching · Passage');
+  assert.equal(c.kind, 'Tao Te Jing · Passage');
+});
+
+test('drawerContent when the excerpt will not come', () => {
+  const c = drawerContent(doc, book, null, false);
+  assert.equal(c.text, 'Water benefits.');
+  assert.equal(c.loading, false);
 });
 
 test('drawerContent with the excerpt', () => {

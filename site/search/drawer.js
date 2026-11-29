@@ -1,14 +1,17 @@
 // The result drawer: a bottom sheet on a phone, a panel at the right on a wide screen. (CSS decides which.)
 // drawerContent() is pure and tested; openDrawer() builds the DOM from it with textContent only.
 
-/** What the drawer shows for a doc of a book; excerpt is the long text, or null while it loads. */
-export function drawerContent(doc, book, excerpt) {
+/**
+ * What the drawer shows for a doc of a book; excerpt is the long text, or null. loading is false when the
+ * excerpts failed to load (null for good): the drawer then keeps the snippet and shows no loading note.
+ */
+export function drawerContent(doc, book, excerpt, loading = true) {
   return {
     kind: [book.title, doc.label].filter(Boolean).join(' · '),
     title: doc.title,
     context: doc.context || '',
     text: excerpt ?? doc.snippet ?? '',
-    loading: excerpt == null,
+    loading: excerpt == null && loading,
     href: `${book.origin}/${doc.href}`,
     linkText: `Read it in ${book.title} →`,
   };
@@ -23,10 +26,10 @@ const el = (tag, cls, text) => {
 
 let current = null; // { root, textEl, noteEl, onClose, opener, content, cleanup }
 
-/** Fill an open drawer with the long excerpt; no-op when none is open. */
+/** The excerpt arrived (text) or will not come (null): drop the loading note; with text, show it. */
 export function setExcerpt(text) {
-  if (!current || text == null) return;
-  current.textEl.textContent = text;
+  if (!current) return;
+  if (text != null) current.textEl.textContent = text;
   current.noteEl.hidden = true;
 }
 
@@ -43,10 +46,9 @@ export function closeDrawer() {
   onClose?.();
 }
 
-export function openDrawer({ doc, book, excerpt = null, onClose }) {
+export function openDrawer({ doc, book, excerpt = null, loading = true, opener = document.activeElement, onClose }) {
   if (current) closeDrawer();
-  const c = drawerContent(doc, book, excerpt);
-  const opener = document.activeElement;
+  const c = drawerContent(doc, book, excerpt, loading);
   const scrim = el('div', 'drawer-scrim');
   const grab = el('div', 'drawer-grab');
   grab.setAttribute('aria-hidden', 'true');
