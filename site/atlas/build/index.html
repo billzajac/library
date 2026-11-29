@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="How the Tao Te Jing app is built: the reader’s path, the parts, the build, and the rules.">
+<style>html{color-scheme:light dark}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>How the apps are built · The Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+TC:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column of paper, with wide "plates" (map, pipeline) that break out to the full width — like the app's own pages. */
+:root {
+  --paper: #f4efe4; --paper-2: #ebe4d4; --paper-3: #e2d9c4;
+  --ink: #1d1b18; --ink-2: #4a453d; --ink-3: #6f675a;
+  --rule: #c9bfa9; --seal: #a63a2a; --seal-ink: #fff8ef; --wash: rgba(166,58,42,.08);
+  --jade: #3f6b5c; --indigo: #3b4a6b;
+  --serif: "EB Garamond", "Iowan Old Style", Palatino, Georgia, serif;
+  --han: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --measure: 40rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #14120f; --paper-2: #1d1a16; --paper-3: #26221c;
+    --ink: #ece4d4; --ink-2: #c4baa6; --ink-3: #9a907d;
+    --rule: #3a342b; --seal: #d0624c; --seal-ink: #1a0e0a; --wash: rgba(208,98,76,.14);
+    --jade: #7fb3a1; --indigo: #9aa9cf; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #14120f; --paper-2: #1d1a16; --paper-3: #26221c;
+  --ink: #ece4d4; --ink-2: #c4baa6; --ink-3: #9a907d;
+  --rule: #3a342b; --seal: #d0624c; --seal-ink: #1a0e0a; --wash: rgba(208,98,76,.14);
+  --jade: #7fb3a1; --indigo: #9aa9cf; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font: 400 1.125rem/1.6 var(--serif);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+[lang|="zh"] { font-family: var(--han); }
+main { max-width: 64rem; margin: 0 auto; padding-block: 2.5rem 4rem; display: grid; gap: 4.5rem; }
+.col { max-width: var(--measure); }
+h1, h2, h3 { font-weight: 500; line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.4rem, 7vw, 4.2rem); letter-spacing: -.01em; }
+h2 { font-size: clamp(1.6rem, 4vw, 2.2rem); }
+h3 { font-size: 1.25rem; }
+p { margin: 0; }
+.eyebrow { font: 500 .72rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--seal); }
+.lede { font-size: 1.3rem; color: var(--ink-2); }
+.muted { color: var(--ink-3); }
+.small { font-size: .92rem; }
+code, .mono { font-family: var(--mono); font-size: .82em; }
+section { display: grid; gap: 1.25rem; }
+.sec-head { display: grid; gap: .6rem; }
+a { color: var(--seal); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; border-radius: 3px; }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2.5rem; align-items: center; }
+@media (max-width: 760px) { .hero { grid-template-columns: 1fr; } }
+.hero .seal-row { display: flex; gap: 1rem; align-items: center; }
+.seal { display: inline-grid; place-items: center; width: 3.2rem; height: 3.2rem; background: var(--seal); color: var(--seal-ink); font: 600 1.9rem/1 var(--han); border-radius: 4px; }
+.hero-copy { display: grid; gap: 1.1rem; }
+.stats { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; font-variant-numeric: tabular-nums; }
+.stats b { font-weight: 600; font-size: 1.25rem; color: var(--ink); }
+.stats span { color: var(--ink-3); font-size: .95rem; }
+
+/* Live draw */
+.draw { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 6px; padding: 1.25rem; display: grid; gap: .9rem; }
+.draw svg { width: 100%; height: auto; display: block; }
+.stick { fill: var(--ink-2); transition: transform .45s ease, fill .3s; }
+.stick.counted { fill: var(--rule); }
+.stick.kept { fill: var(--seal); }
+.draw-row { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.btn { appearance: none; border: 1px solid var(--seal); background: var(--seal); color: var(--seal-ink); padding: .55rem 1.3rem; border-radius: 999px; cursor: pointer; font-size: 1rem; min-height: 44px; }
+.btn.quiet { background: transparent; color: var(--seal); }
+.btn:disabled { opacity: .5; cursor: default; }
+.cast-state { font-size: .98rem; color: var(--ink-2); min-height: 3.2em; }
+.tetra rect { fill: var(--ink); }
+.tetra .ghost rect { fill: var(--rule); }
+.result { display: flex; gap: 1rem; align-items: center; }
+.result .num { font: 600 2rem/1 var(--serif); color: var(--seal); font-variant-numeric: tabular-nums; }
+
+/* Journey */
+.journey { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+.step { background: var(--paper); padding: 1.1rem 1.1rem 1.3rem; display: grid; gap: .45rem; align-content: start; }
+.step .n { font: 500 .78rem/1 var(--mono); color: var(--seal); }
+.step h3 { font-size: 1.15rem; }
+.step p { font-size: .98rem; color: var(--ink-2); }
+.step .where { font: .74rem/1.4 var(--mono); color: var(--ink-3); }
+
+/* Map */
+.map-wrap { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+@media (max-width: 860px) { .map-wrap { grid-template-columns: 1fr; } }
+.map-scroll { overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper-2); }
+.map { display: block; width: 100%; min-width: 620px; height: auto; }
+.map .zone { fill: var(--paper); stroke: var(--rule); }
+.map .zone-label { font: 500 11px var(--mono); letter-spacing: .12em; fill: var(--ink-3); text-transform: uppercase; }
+.map .node rect { fill: var(--paper-2); stroke: var(--ink-3); stroke-width: 1; rx: 4; transition: fill .2s, stroke .2s; }
+.map .node text { font: 500 12.5px var(--mono); fill: var(--ink); pointer-events: none; }
+.map .node .sub { font: 400 10.5px var(--mono); fill: var(--ink-3); }
+.map .node { cursor: pointer; }
+.map .node:hover rect, .map .node:focus rect { stroke: var(--seal); }
+.map .node.on rect { fill: color-mix(in srgb, var(--seal) 12%, var(--paper-2)); stroke: var(--seal); stroke-width: 2; }
+.map .node:focus { outline: none; }
+.map .edge { stroke: var(--ink-3); stroke-width: 1.2; fill: none; opacity: .55; }
+.map .edge.hot { stroke: var(--seal); opacity: 1; stroke-width: 2; }
+.map .arrow { fill: var(--ink-3); }
+.detail { border-left: 3px solid var(--seal); padding: .2rem 0 .2rem 1.1rem; display: grid; gap: .7rem; }
+.detail h3 { font-size: 1.4rem; }
+.detail ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .3rem; font-size: .98rem; }
+.files { display: flex; flex-wrap: wrap; gap: .35rem; }
+.files code { background: var(--paper-2); border: 1px solid var(--rule); padding: .1rem .4rem; border-radius: 3px; }
+
+/* Passage anatomy */
+.anatomy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; }
+@media (max-width: 760px) { .anatomy { grid-template-columns: 1fr; } }
+.page { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 6px; padding: 1.3rem 1.4rem; display: grid; gap: 1rem; position: relative; overflow: hidden; min-height: 26rem; }
+.zh-line { font-size: 1.35rem; letter-spacing: .08em; line-height: 1.7; }
+.zh-line .han { cursor: pointer; border-bottom: 1px dotted var(--ink-3); }
+.render { display: grid; gap: .1rem; font-size: 1.15rem; }
+.mark { appearance: none; border: 0; background: none; padding: 0; cursor: pointer; border-bottom: 1.5px solid var(--seal); color: var(--ink); }
+.mark:hover { background: var(--wash); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-top: 1px solid var(--rule); box-shadow: 0 -10px 40px rgba(0,0,0,.18); border-radius: 14px 14px 0 0; padding: .6rem 1.2rem 1.2rem; transform: translateY(105%); transition: transform .32s ease; max-height: 82%; overflow-y: auto; display: grid; gap: .5rem; }
+.sheet.in { transform: none; }
+.sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--rule); justify-self: center; }
+.sheet .kind { font: 500 .7rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--seal); }
+.sheet .crumbs { font: .74rem var(--mono); color: var(--ink-3); }
+.sheet .x { justify-self: end; appearance: none; border: 0; background: none; font-size: 1.4rem; cursor: pointer; color: var(--ink-2); margin-top: -1.8rem; min-width: 44px; min-height: 44px; }
+.sheet p { font-size: 1rem; }
+.json { background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 1rem; overflow-x: auto; font: .78rem/1.55 var(--mono); color: var(--ink-2); white-space: pre; margin: 0; }
+.json .k { color: var(--indigo); }
+.json .c { color: var(--ink-3); font-style: italic; }
+.json .m { color: var(--seal); }
+
+/* Pipeline */
+.pipe { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(9.5rem, 1fr); gap: 0; overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; }
+.pipe > div { padding: 1rem; border-right: 1px solid var(--rule); display: grid; gap: .35rem; align-content: start; background: var(--paper); }
+.pipe > div:last-child { border-right: 0; }
+.pipe .t { font: 500 .8rem var(--mono); color: var(--seal); }
+.pipe p { font-size: .92rem; color: var(--ink-2); }
+.pipe .io { font: .72rem/1.4 var(--mono); color: var(--ink-3); }
+
+/* Rules */
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.2rem 2rem; }
+.rule { display: grid; gap: .3rem; padding-top: .8rem; border-top: 1px solid var(--rule); }
+.rule h3 { font-size: 1.1rem; }
+.rule p { font-size: .98rem; color: var(--ink-2); }
+
+/* Template */
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+@media (max-width: 700px) { .split { grid-template-columns: 1fr; } }
+.box { border: 1px solid var(--rule); border-radius: 6px; padding: 1.1rem 1.2rem; display: grid; gap: .5rem; align-content: start; }
+.box.core { background: var(--paper-2); }
+.box h3 { display: flex; gap: .5rem; align-items: baseline; }
+.box ul { margin: 0; padding-left: 1.1rem; font-size: .98rem; display: grid; gap: .25rem; }
+.texts { display: flex; flex-wrap: wrap; gap: .4rem; }
+.texts span { border: 1px solid var(--rule); border-radius: 999px; padding: .2rem .75rem; font-size: .95rem; background: var(--paper); }
+.texts span.now { border-color: var(--seal); color: var(--seal); }
+footer { border-top: 1px solid var(--rule); padding-top: 1.2rem; font-size: .92rem; color: var(--ink-3); }
+@media (prefers-reduced-motion: reduce) { .stick, .sheet { transition: none; } }
+</style>
+
+</head>
+<body>
+<main>
+  <nav class="small"><a href="/">The Library</a> · <a href="/atlas/">The Atlas</a> · <span>How the apps are built</span></nav>
+  <header class="hero">
+    <div class="hero-copy">
+      <div class="seal-row"><span class="seal" lang="zh-Hant" aria-hidden="true">道</span><span class="eyebrow">the Atlas · how the apps are built</span></div>
+      <h1>How the apps are built</h1>
+      <p class="lede">How the Tao Te Jing app works: what a reader does, which parts make each step happen, and what the Yi Jing app took from it. For the texts themselves, their places, times, and readers, see <a href="/atlas/">the Atlas</a>.</p>
+      <div class="stats" aria-label="Size of the app">
+        <div><b>81</b> <span>passages</span></div>
+        <div><b>1,469</b> <span>notes</span></div>
+        <div><b>444</b> <span>lenses</span></div>
+        <div><b>210</b> <span>character plates</span></div>
+        <div><b>199</b> <span>questions</span></div>
+        <div><b>134</b> <span>artworks</span></div>
+        <div><b>1,113</b> <span>characters in the lexicon</span></div>
+        <div><b>0</b> <span>frameworks</span></div>
+      </div>
+    </div>
+    <div class="draw" aria-label="Try the draw">
+      <div class="draw-row"><span class="eyebrow">Try the real draw</span><span class="muted small mono" id="cast-n"></span></div>
+      <svg id="sticks" viewBox="0 0 700 150" role="img" aria-label="Sixty-four sticks"></svg>
+      <p class="cast-state" id="cast-state" aria-live="polite">Sixty-four sticks. Each cast splits them into three bundles, counts each by threes, and sets the remainders aside. 3, 4, or 5 set aside gives a solid line, one break, or two breaks.</p>
+      <div class="draw-row">
+        <div class="result" id="result"></div>
+        <div style="display:flex;gap:.5rem"><button class="btn quiet" id="skip" type="button" hidden>Skip</button><button class="btn" id="cast" type="button">Draw</button></div>
+      </div>
+    </div>
+  </header>
+
+  <section>
+    <div class="sec-head col">
+      <span class="eyebrow">The reader's path</span>
+      <h2>Six steps from a question to a journal</h2>
+      <p class="muted">The main reader opens the app on a phone, in Brave. Every step works offline after the first visit.</p>
+    </div>
+    <div class="journey">
+      <div class="step"><span class="n">1 · Draw</span><h3>Let the sticks fall</h3><p>Four casts of 64 virtual sticks make a tetragram: four lines of three kinds, so 3⁴ = 81 figures, one per passage. Crypto randomness, no bias.</p><span class="where">js/draw.js · views/draw.js</span></div>
+      <div class="step"><span class="n">2 · Read</span><h3>Chinese first, then a new English</h3><p>The Wang Bi text sits above a rendering written fresh from the characters. Legge (1891) is one tap away for comparison.</p><span class="where">views/passage.js · data/passages/NN.json</span></div>
+      <div class="step"><span class="n">3 · Tap a phrase</span><h3>Open the gap</h3><p>Marked phrases open a bottom sheet: etymology, history, wordplay, paired opposites. Notes chain into notes; back swipes step back.</p><span class="where">js/notes.js · js/sheet.js</span></div>
+      <div class="step"><span class="n">4 · Tap a character</span><h3>Look into one word</h3><p>Every Han character is a button: pinyin, a Mandarin recording, senses, parts, a Shuowen line, and brush strokes drawn in order.</p><span class="where">data/lexicon.json · js/brush.js · js/audio.js</span></div>
+      <div class="step"><span class="n">5 · Sit with it</span><h3>Test the claim on your life</h3><p>Each passage states a claim and asks: do you agree, where does that come from, and what arises when you hold the opposite?</p><span class="where">questions[] · views/passage.js</span></div>
+      <div class="step"><span class="n">6 · Write</span><h3>Keep a journal, and sync it if you want</h3><p>Entries live in the browser, pinned to the passage or the margin. Export and import merge. Passkey sync merges with the same code on the server.</p><span class="where">js/journal.js · js/margin.js · js/sync.js</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head col">
+      <span class="eyebrow">The system</span>
+      <h2>Map of the parts</h2>
+      <p class="muted">Select a part to see what it does and which files hold it. The lines show who loads or calls whom.</p>
+    </div>
+    <div class="map-wrap">
+      <div class="map-scroll"><svg class="map" id="map" viewBox="0 0 640 560" role="group" aria-label="Architecture map"></svg></div>
+      <div class="detail" id="detail" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head col">
+      <span class="eyebrow">Anatomy of a passage</span>
+      <h2>One file holds a whole passage</h2>
+      <p class="muted">This is passage 1 as the app shows it. Tap an underlined phrase to open its note, or a character to see its sheet. On the right is the shape of the file that feeds the page.</p>
+    </div>
+    <div class="anatomy">
+      <div class="page" id="page">
+        <div class="eyebrow">Passage 1 · Dark, and Darker Still</div>
+        <div class="zh-line" lang="zh-Hant" id="zh"></div>
+        <div class="render" id="render"></div>
+        <p class="muted small">Then, on the real page: Legge's 1891 version, six lenses (ground, inner, leading, body, nature, practice), character plates, paintings, echoes in other classics, questions, and the journal.</p>
+        <div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="sheet-title">
+          <div class="grab" aria-hidden="true"></div>
+          <button class="x" type="button" id="sheet-x" aria-label="Close note">×</button>
+          <span class="kind" id="sheet-kind"></span>
+          <h3 id="sheet-title"></h3>
+          <div class="crumbs" id="sheet-crumbs"></div>
+          <div id="sheet-body" style="display:grid;gap:.6rem"></div>
+        </div>
+      </div>
+<pre class="json" aria-label="Passage file shape"><span class="c">// app/data/passages/01.json</span>
+{
+  <span class="k">"n"</span>: 1, <span class="k">"title"</span>: "Dark, and Darker Still", <span class="k">"theme"</span>: "way",
+  <span class="k">"zh"</span>: [ { <span class="k">"text"</span>: "道可道，非常道；…",
+           <span class="k">"gloss"</span>: { "2": "to tell; to walk (verb)" } } ],
+  <span class="k">"rendering"</span>: [
+    "A way that can be <span class="m">[[told as a way|ke-dao]]</span>",
+    "is not the <span class="m">[[constant|chang]]</span> <span class="m">[[Dao|dao]]</span>." ],
+  <span class="k">"notes"</span>: { <span class="k">"chang"</span>: { "kind": "gap",
+      "title": "Constant is not “eternal”", "body": "…" } },
+  <span class="k">"lenses"</span>: { "ground": "…", "inner": "…", "practice": "…" },
+  <span class="k">"plates"</span>: [ { "c": "道", "lesson": "…", "brush": "…" } ],
+  <span class="k">"questions"</span>: [ { "id": "…", "claim": "…", "prompts": ["…"] } ]
+}
+<span class="c">// check-content.mjs: the zh joins back to the pinned</span>
+<span class="c">// Wang Bi text; every mark has a note; every note a kind.</span></pre>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head col">
+      <span class="eyebrow">Build and check</span>
+      <h2>From public-domain sources to an offline app</h2>
+      <p class="muted">No bundler. Scripts turn pinned sources into JSON; checks guard the content; one command deploys the Worker and its files.</p>
+    </div>
+    <div class="pipe">
+      <div><span class="t">sources/</span><p>Wang Bi Chinese, Legge 1891, Unihan, Shuowen, Mawangdui collation.</p><span class="io">pinned, public domain</span></div>
+      <div><span class="t">merge-lexicon</span><p>Folds hand-written character entries into one lexicon.</p><span class="io">lexicon-add/ → lexicon.json</span></div>
+      <div><span class="t">build-text · index</span><p>The 81 passages, titles, and the per-passage index.</p><span class="io">→ text.json, index.json</span></div>
+      <div><span class="t">build-strokes</span><p>Stroke data for the brush animation, one file per character.</p><span class="io">→ data/strokes/</span></div>
+      <div><span class="t">build-search</span><p>Embeds every note, lens, plate, and story with a 4-bit static model that runs in the browser.</p><span class="io">→ data/search/</span></div>
+      <div><span class="t">precache</span><p>Writes the service worker's file list and version, so the installed app updates.</p><span class="io">→ sw.js</span></div>
+      <div><span class="t">check</span><p>Content rules, copyright n-gram guard, art licenses and size, audio files.</p><span class="io">npm run check</span></div>
+      <div><span class="t">deploy</span><p>Wrangler ships the Worker and the static files to Cloudflare.</p><span class="io">npm run deploy</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head col">
+      <span class="eyebrow">What holds it together</span>
+      <h2>The rules</h2>
+    </div>
+    <div class="rules">
+      <div class="rule"><h3>New English, from the Chinese</h3><p>The book that inspired the app is copyrighted, so nothing is copied or reworded from it or any modern translation. A guard script checks n-gram overlap.</p></div>
+      <div class="rule"><h3>The gap is the point</h3><p>The rendering stays quiet. The depth sits one tap away, in notes that say what an English word drags in and what it drops.</p></div>
+      <div class="rule"><h3>Pairs are related, not ranked</h3><p>有 and 無, soft and hard: each side arises with the other. Every passage with a pair has a note on it.</p></div>
+      <div class="rule"><h3>No invented scholarship</h3><p>Shuowen quotes must exist in the pinned Shuowen file. Silk and bamboo readings say "reported".</p></div>
+      <div class="rule"><h3>Text only through textContent</h3><p>One DOM helper, <code>h()</code>. No innerHTML, no inline scripts, a strict CSP, no outside fonts or CDNs.</p></div>
+      <div class="rule"><h3>The journal belongs to the reader</h3><p>It stays in the browser unless sync is on. Imports merge; deletions travel as tombstones; old export files always load.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head col">
+      <span class="eyebrow">What comes next</span>
+      <h2>One core, many texts</h2>
+      <p class="muted">The Book of Changes app is the second text. It splits the code in two, so later texts need a new text pack, not a new app.</p>
+    </div>
+    <div class="split">
+      <div class="box core"><h3>Core <span class="muted small mono">app/js/core/</span></h3>
+        <ul><li>Hash router and page shell</li><li>The <code>h()</code> DOM helper</li><li>Bottom sheet with a back stack</li><li><code>[[text|note]]</code> markup and note sheets</li><li>Journal: entries, draws, tombstones, merge</li><li>Service worker and update flow</li><li>Cloudflare Worker</li></ul></div>
+      <div class="box"><h3>Text pack <span class="muted small mono">app/js/text/ · data/</span></h3>
+        <ul><li>Pinned sources and a fetch script</li><li>The draw: 64 sticks, yarrow stalks, coins…</li><li>The unit page (passage, hexagram, sutra section)</li><li>A binding style guide and term table</li><li>Note kinds and the content checker</li><li>Translator profiles to compare against</li></ul></div>
+    </div>
+    <div class="texts" aria-label="Planned texts">
+      <span class="now">Tao Te Jing</span><span class="now">Yi Jing</span><span>Meditations (next)</span><span>Book of Five Rings</span><span>The Art of War</span><span>The Upanishads</span><span>The Diamond Sutra</span><span>The Heart Sutra</span><span>The Platform Sutra</span><span>Popol Vuh</span><span>The Egyptian Book of the Dead</span><span>Kabbalah</span><span>The Testaments, read from the East</span><span>The Dead Sea Scrolls</span><span>The Rubaiyat of Omar Khayyam</span>
+    </div>
+  </section>
+
+  <footer>Made by Billie Zajac, Tensor Group. Built from the repository at commit <span class="mono">2db9457</span> (2026-11-27). Source: <a href="https://github.com/tensorgroup/tao-of-power">github.com/tensorgroup/tao-of-power</a> (MIT). <a href="/">The Library</a> · <a href="/atlas/">The Atlas</a> · <a href="/why/">Why</a></footer>
+</main>
+
+<script>
+const TITLES = {"1":"Dark, and Darker Still","2":"Each Makes the Other","3":"Empty Heart, Full Belly","4":"The Bowl That Does Not Fill","5":"Straw Dogs and a Bellows","6":"The Valley Spirit","7":"The Body Put Behind","8":"Water Takes the Low Place","9":"Full to the Brim","10":"Six Questions","11":"Thirty Spokes, One Hub","12":"For the Belly, Not the Eye","13":"Favor Startles Like Disgrace","14":"The Lead Thread","15":"Crossing Winter Water","16":"Home to the Root","17":"We Did It Ourselves","18":"After the House Falls","19":"Undyed Silk, Uncarved Wood","20":"Not Yet Laughed","21":"Inside the Haze","22":"Bent, Then Whole","23":"A Squall Before Noon","24":"On Tiptoe","25":"So of Itself","26":"The Baggage Wagons","27":"No Rut, No Footprint","28":"Keep to the Hen","29":"The Spirit Vessel","30":"Fruit, and Stop","31":"Victory as a Funeral","32":"Sweet Dew","33":"Dies and Is Not Lost","34":"The Flood Goes Both Ways","35":"Bland Beside the Feast","36":"Fish Stay in the Deep","37":"Weighed Down with Plain Wood","38":"The Fruit, Not the Flower","39":"Common as Stone","40":"The Way Turns Back","41":"If No One Laughed","42":"Shade Behind, Sun Before","43":"No Gap, and It Enters","44":"Name or Body","45":"The Clumsy Master","46":"War Horses at the Outskirts","47":"Without Leaving the Door","48":"Each Day Less","49":"The Hundred Clans’ Heart","50":"No Place for the Horn","51":"Rearing Without Owning","52":"Return to the Mother","53":"The Robbers’ Boast","54":"The Sacrifice Does Not Stop","55":"The Red Child","56":"One With the Dust","57":"More Laws, More Thieves","58":"Where Disaster Crouches","59":"The Farmer’s Store","60":"A Small Fish in the Pot","61":"The Great One Below","62":"The Inmost Corner","63":"Hard Things Begin Easy","64":"Under the Foot","65":"The Great Going-Along","66":"King of a Hundred Valleys","67":"Three Things Held Dear","68":"The Fighter Without Anger","69":"The Guest at War","70":"Jade Under Coarse Cloth","71":"To Know Not-Knowing","72":"When Fear Runs Out","73":"Heaven’s Wide Net","74":"The Great Carpenter’s Axe","75":"Those Above Eat","76":"Soft Alive, Stiff Dead","77":"Stringing the Bow","78":"The Dirt of the State","79":"The Left Tally","80":"The Neighbour’s Rooster","81":"Plain Words, Open Hands"};
+const NOTES = {"ke-dao":{"kind":"wordplay","title":"One word, three times in six","body":"The first line has six characters, and three of them are 道. The first is a noun: a way, a road. The second is a verb. As a verb 道 can mean “to speak, to tell”; an old song in the Book of Odes says of palace gossip 不可道也, “it cannot be told”. It can also mean “to lead along a road” (the Analects uses it for guiding a state). The third 道 is the noun again, now with 常 in front of it. So the line hears itself: a way that can be way-ed is not the constant way. English must pick “told” or “walked” or “followed”. The Chinese picks nothing. The line also does what it describes: it names Dao and, in the same breath, takes the name back. Which verb did you hear first?","src":["Shijing, Yong feng, “Qiang you ci” (牆有茨)","Analects 1.5"]},"chang":{"kind":"gap","title":"Constant is not “eternal”","body":"常 means regular, lasting, usual: a thing you can rely on, like the return of spring. English versions often say “eternal” or even “Absolute”, with a capital. Those words bring a second world with them: Plato’s forms beyond change, or the God of the missionaries who stands outside time. The Chinese word does not leave this world. It also does not say “unchanging”. A river is constant, and it is never the same water. Note one more thing. In line 5 the same character comes back as a plain adverb, “always”: 常無欲. The text uses its great word for Dao and for a daily habit in one breath. See [[the older word 恆|heng]] for what stood here before."},"xuan":{"kind":"etymology","title":"玄: the dyer’s dark","body":"The Shuowen defines 玄 as 幽遠也, “hidden and far”, and then gives a color: 黑而有赤色者為玄, “black with red in it is called 玄”. It is the color that cloth takes when it goes into the dye vat again and again, and the color of the sky before dawn. The dark here is depth. It is not evil, and it is not ignorance; the Western pair of light as good and dark as bad does not apply. English versions say “mystery” or “profound” and lose the color. Later the word named a whole movement: 玄學, “dark learning”, the philosophy of Wang Bi’s generation. Look at a night sky or deep water. Is the dark there empty?","src":["Shuowen Jiezi, 玄部: 玄，幽遠也。黑而有赤色者為玄。象幽而入覆之也。"]},"pair-wu-you":{"kind":"pair","title":"無 and 有: twins, not rivals","body":"The passage is built on one pair in three forms: 無名 and 有名, 無欲 and 有欲, 妙 and 徼. Nameless and named. Without wanting and with wanting. The fine stir and the edge. Each time the text gives both sides a task. The nameless is a beginning; the named is a mother. Without wanting, one watches fineness; with wanting, one watches edges. Then it says 同出: [[these two|liang-zhe]] come out together. A one-sided reading makes the nameless the true world and the named a fall from it, and then makes wanting the enemy. The characters do not rank them. 常 stands before both kinds of watching. A person who saw no edges could not cross a road. Passage 2 says it in four words: 有無相生, having and not-having give birth to each other. Which of the two ways of watching do you trust less?"},"men":{"kind":"etymology","title":"門: two leaves that swing","body":"門 is a picture that you can still see: two door leaves on their posts. The Shuowen says 从二戶，象形, “from two door leaves; a picture”. The passage ends at a gate, and it does not end with a definition. A gate is the one part of a wall that is not wall. It is useful because it is empty, as passage 11 will say of doors and windows. A gate also works in two directions: things come out, and you may go in. This is the first gate in the book. Others follow: the gate of the dark female (6), the gates of heaven that open and close (10), the gates you are told to shut (52, 56). Is the gate at the end of the passage, or was the whole passage the gate?","src":["Shuowen Jiezi, 門部: 門，聞也。从二戶。象形。"]},"liang-zhe":{"kind":"gap","title":"Which two?","body":"此兩者, “these two”. The text does not say which. Wang Bi answers 兩者，始與母也: beginning and mother. Others say the nameless and the named; or 無 and 有; or the fineness and the edges; or the two ways of watching. Each answer is defensible, and the sentence works for all of them. The important words are 同出, “come out together”. 出 is to step out of a door, to be born. The pair is not a high thing and a low thing, or a real thing and an illusion. They are twins with two names. This is the line that resists a dualistic reading most plainly. Dualism wants one side to win. Here the text gives both sides one source, and then gives that source a name that is [[almost not a name|xuan]]."},"heng":{"kind":"variant","title":"An emperor’s name in the first line","body":"The Mawangdui silk texts, buried in 168 BCE and found in 1973, do not read 常 here. They read 恆 (héng): 非恆道也. The reason for the change is a taboo. The personal name of Emperor Wen of Han (ruled 180–157 BCE) was Liu Heng, 劉恆, and a subject could not write the ruler’s name. The silk texts were copied before the rule took full hold: text B already avoids 邦, the name of the first Han emperor, and still writes 恆. Scribes put 常 in its place, and the replacement stayed for two thousand years. The two words are close, but 恆 has its own picture. The Shuowen says its ancient form contained the moon, and quotes the Book of Odes: 如月之恆, “like the moon’s steady waxing”. That is constancy as the moon has it: never still, and never late. The first line of this book about what cannot be named was itself changed because of a name.","src":["Mawangdui Laozi A and B","Shuowen Jiezi, 二部: 恆，常也…古文恆从月。《詩》曰：如月之恆。"]}};
+const ZH = "道可道，非常道；名可名，非常名。";
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs = {}, ...kids) {
+  const svg = attrs.svg; delete attrs.svg;
+  const e = svg ? document.createElementNS(SVGNS, tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (v == null) continue; if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); }
+  for (const c of kids.flat()) if (c != null) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return e;
+}
+const sv = (tag, attrs = {}, ...k) => el(tag, { ...attrs, svg: true }, ...k);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- The 64-stick draw (a faithful port of app/js/draw.js) ---------- */
+const TWO32 = 2 ** 32;
+function randInt(max) { const limit = TWO32 - (TWO32 % max); const b = new Uint32Array(1); for (;;) { crypto.getRandomValues(b); if (b[0] < limit) return b[0] % max; } }
+function split() { const a = 1 + randInt(63); let b; do { b = 1 + randInt(63); } while (b === a); const lo = Math.min(a, b), hi = Math.max(a, b); return [lo, hi - lo, 64 - hi]; }
+const rem = (n) => n % 3 || 1;
+const passageNumber = ([l1, l2, l3, l4]) => 1 + 27 * l4 + 9 * l3 + 3 * l2 + l1;
+
+function tetragram(lines, ghostFrom = 4, size = 64) {
+  const lh = Math.round(size / 10), gap = Math.round(lh * 1.25), hh = lh * 4 + gap * 3;
+  const svg = sv('svg', { class: 'tetra', width: size, height: hh, viewBox: `0 0 ${size} ${hh}`, 'aria-hidden': 'true' });
+  for (let i = 0; i < 4; i++) {
+    const y = hh - lh - i * (lh + gap), v = lines[i] ?? 0, g = sv('g', { class: i >= ghostFrom ? 'ghost' : null });
+    const cut = Math.round(size * 0.12), seg = (size - cut * v) / (v + 1);
+    for (let p = 0; p <= v; p++) g.append(sv('rect', { x: p * (seg + cut), y, width: seg, height: lh, rx: 0.8 }));
+    svg.append(g);
+  }
+  return svg;
+}
+
+const sticksSvg = document.getElementById('sticks');
+const sticks = [];
+for (let i = 0; i < 64; i++) { const r = sv('rect', { class: 'stick', x: 40 + i * 9.6, y: 30, width: 3.6, height: 100, rx: 1.5 }); sticks.push(r); sticksSvg.append(r); }
+const state = document.getElementById('cast-state'), result = document.getElementById('result'), castBtn = document.getElementById('cast'), skipBtn = document.getElementById('skip'), castN = document.getElementById('cast-n');
+result.append(tetragram([0, 0, 0, 0], 0));
+let skip = false;
+const wait = (ms) => (skip || reduced ? Promise.resolve() : new Promise((r) => setTimeout(r, ms)));
+skipBtn.addEventListener('click', () => { skip = true; });
+castBtn.addEventListener('click', async () => {
+  castBtn.disabled = true; skip = false; skipBtn.hidden = false;
+  const lines = [];
+  for (let c = 0; c < 4; c++) {
+    sticks.forEach((s) => { s.classList.remove('counted', 'kept'); s.style.transform = ''; });
+    castN.textContent = `cast ${c + 1} of 4`;
+    const [right, middle, left] = split();
+    const sizes = [left, middle, right];
+    let k = 0;
+    const groups = sizes.map((n, b) => { const g = sticks.slice(k, k + n); g.forEach((s) => { s.style.transform = `translateX(${(b - 1) * 16}px)`; }); k += n; return g; });
+    state.textContent = `The sticks divide: ${left} · ${middle} · ${right}.`;
+    await wait(650);
+    let total = 0;
+    for (const b of [2, 1, 0]) {
+      const g = groups[b], r = rem(g.length); total += r;
+      const keep = new Set(g.slice(g.length - r));
+      g.filter((s) => !keep.has(s)).forEach((s) => s.classList.add('counted'));
+      keep.forEach((s) => { s.classList.add('kept'); s.style.transform += ' translateY(-18px)'; });
+      state.textContent = `Counting by threes from the right… ${total} set aside.`;
+      await wait(420);
+    }
+    const line = total - 3; lines.push(line);
+    result.replaceChildren(tetragram([...lines, 0, 0, 0].slice(0, 4), lines.length));
+    state.textContent = `${total} set aside: the ${['first', 'second', 'third', 'fourth'][c]} line is ${['solid', 'broken once', 'broken twice'][line]}.`;
+    await wait(800);
+  }
+  const n = passageNumber(lines);
+  result.replaceChildren(tetragram(lines), el('div', {}, el('div', { class: 'num', text: n }), el('div', { class: 'small muted', text: TITLES[n] || '' })));
+  state.textContent = `Passage ${n}. In the app, the page opens now, and the draw goes into the journal.`;
+  castN.textContent = 'done';
+  skipBtn.hidden = true; castBtn.disabled = false; castBtn.textContent = 'Draw again';
+});
+
+/* ---------- Architecture map ---------- */
+const PARTS = {
+  shell: { x: 30, y: 46, w: 170, label: 'index.html + app.js', sub: 'shell · router · state', title: 'Shell and router',
+    does: ['One HTML page with a strict CSP; the header, the main view, the sheet root.', 'A hash router: #/, #/p/N, #/browse, #/journal, #/about, #/how, #/search, #/art, #/stories, #/culture.', 'App state: the journal, persist() that merges before it saves, the service-worker update banner.'],
+    files: ['app/index.html', 'app/js/app.js', 'app/js/theme.js'], lines: '157 + 43' },
+  views: { x: 230, y: 46, w: 170, label: 'views/*', sub: 'one module per page', title: 'Pages',
+    does: ['draw.js runs the animation; passage.js builds the reading page (588 lines, the largest).', 'browse, journal, about (with a Natural Earth map), how, search, library (art, stories, culture).', 'Each view returns a DOM node; the router swaps it in.'],
+    files: ['views/draw.js', 'views/passage.js', 'views/journal.js', 'views/browse.js', 'views/about.js', 'views/how.js', 'views/search.js', 'views/library.js', 'views/sync-ui.js'], lines: '≈2,000' },
+  ui: { x: 430, y: 46, w: 180, label: 'ui.js', sub: 'h() · fill() · toast', title: 'The DOM helper',
+    does: ['h(tag, attrs, ...children) builds every node. Text goes in through textContent only.', 'fill() replaces children and skips null (native replaceChildren prints "null").', 'keepAboveKeyboard() keeps a text box above the phone keyboard.'],
+    files: ['app/js/ui.js'], lines: '142' },
+  draw: { x: 30, y: 150, w: 170, label: 'draw.js', sub: '64 sticks · crypto', title: 'The draw',
+    does: ['Two distinct cut points split 64 sticks into three bundles.', 'Each bundle counts by threes; the remainders (3, 4 or 5 in all) make a line of three kinds.', 'Four lines → 81 tetragrams in Tai Xuan order. Rejection sampling removes bias.'],
+    files: ['app/js/draw.js', 'tests/draw.test.js'], lines: '67' },
+  notes: { x: 230, y: 150, w: 170, label: 'notes.js + markup.js', sub: '[[text|id]] → sheets', title: 'Notes and characters',
+    does: ['parseMarked() turns [[visible|noteId]] into tappable phrases.', 'Every Han character becomes a button that opens a character sheet.', 'Glossary terms and "passage 76"-style references link themselves.'],
+    files: ['app/js/notes.js', 'app/js/markup.js', 'tests/markup.test.js', 'tests/refs.test.js'], lines: '255 + 46' },
+  sheet: { x: 430, y: 150, w: 180, label: 'sheet.js', sub: 'back stack · gestures', title: 'The bottom sheet',
+    does: ['Notes open in a sheet; chained notes push onto a stack with breadcrumbs.', 'Each level is a history entry, so the phone back gesture steps back through notes.', 'Pull down to close, swipe right to go back, and sideways scrollers keep their swipe.'],
+    files: ['app/js/sheet.js'], lines: '212' },
+  journal: { x: 30, y: 254, w: 170, label: 'journal.js + margin.js', sub: 'localStorage · merge', title: 'The journal',
+    does: ['Entries, draws, and tombstones in localStorage under tao.journal.v1.', 'merge() is last-writer-wins by time, with a tie-break by text so all devices agree.', 'Margin notes pin an entry to a block of the page; export files stay backward compatible.'],
+    files: ['app/js/journal.js', 'app/js/margin.js', 'tests/journal.test.js'], lines: '216 + 151' },
+  extras: { x: 230, y: 254, w: 170, label: 'brush · audio · listen · search', sub: 'the depth', title: 'Brush, sound, and search',
+    does: ['brush.js draws a character stroke by stroke from open stroke data.', 'audio.js plays a Mandarin syllable (audio-cmn, CC BY-SA); listen.js reads whole passages in Chinese and English.', 'search-core.js runs a WordPiece tokenizer and 4-bit static vectors in the browser, plus a keyword bonus.'],
+    files: ['js/brush.js', 'js/audio.js', 'js/listen.js', 'js/search-core.js', 'app/model/'], lines: '≈650' },
+  sync: { x: 430, y: 254, w: 180, label: 'sync.js + track.js', sub: 'optional · anonymous', title: 'Sync and analytics',
+    does: ['Passkey sign-in; a single-flight sync after each save, on focus, hide, and when online.', 'The server merges with the same merge() as the browser.', 'track.js sends route views and a few named actions. Never text, IPs, or UA strings; off under DNT/GPC.'],
+    files: ['app/js/sync.js', 'app/js/track.js', 'views/sync-ui.js'], lines: '275 + 43' },
+  data: { x: 30, y: 372, w: 370, label: 'app/data/', sub: 'passages/NN.json · text · lexicon · art · echoes · glossary · search', title: 'The content',
+    does: ['81 passage files: Chinese segments with occurrence glosses, the rendering, notes, lenses, plates, questions.', 'text.json and index.json are generated; lexicon.json merges Unihan with hand-written entries.', 'art.json (public domain / CC0 only), echoes in other classics, a glossary, culture links, the search index.'],
+    files: ['data/passages/', 'data/lexicon.json', 'data/art.json', 'data/echoes.json', 'data/glossary.json', 'data/search/'], lines: 'content, not code' },
+  sw: { x: 430, y: 372, w: 180, label: 'sw.js', sub: 'offline · update', title: 'Service worker',
+    does: ['Precaches the app shell; the file list and version are generated by npm run precache.', 'Art, audio, the model, and the search index are cached on first use, not precached.', 'A new version waits; the page shows "Update ready" and reloads on refresh.'],
+    files: ['app/sw.js', 'scripts/build-precache.mjs'], lines: '402' },
+  worker: { x: 30, y: 476, w: 370, label: 'worker/index.js + sync.js', sub: 'Cloudflare: assets · /api/e · /api/auth · /api/journal/sync', title: 'Cloudflare Worker',
+    does: ['Serves ./app as static assets (no SPA fallback, so a missing file is a real 404).', 'POST /api/e stores anonymous events in D1 tao-analytics.', '/api/auth/*, /api/session, /api/journal/sync, /api/account use D1 tao-sync, with per-IP rate limits.'],
+    files: ['worker/index.js', 'worker/sync.js', 'worker/schema.sql', 'worker/sync-schema.sql', 'wrangler.jsonc'], lines: '42 + 271' },
+  d1: { x: 430, y: 476, w: 180, label: 'D1 databases', sub: 'tao-analytics · tao-sync', title: 'Storage on the server',
+    does: ['tao-analytics: one row per anonymous event; scripts/analytics.sh reports on it.', 'tao-sync: passkey credentials and each account\'s merged journal.', 'Journal text is never logged or echoed.'],
+    files: ['worker/schema.sql', 'worker/sync-schema.sql', 'scripts/analytics.sh'], lines: 'SQL' },
+};
+const EDGES = [['shell', 'views'], ['views', 'ui'], ['views', 'draw'], ['views', 'notes'], ['notes', 'sheet'], ['views', 'journal'], ['views', 'extras'], ['journal', 'sync'], ['shell', 'journal'], ['views', 'data'], ['notes', 'data'], ['shell', 'sw'], ['sync', 'worker'], ['worker', 'd1'], ['sw', 'data']];
+const ZONES = [{ y: 22, h: 324, label: 'In the browser · plain ES modules' }, { y: 348, h: 100, label: 'Files the app loads' }, { y: 452, h: 100, label: 'On Cloudflare' }];
+const map = document.getElementById('map');
+for (const z of ZONES) { map.append(sv('rect', { class: 'zone', x: 10, y: z.y, width: 620, height: z.h, rx: 6 }), sv('text', { class: 'zone-label', x: 22, y: z.y + 16, text: z.label })); }
+const center = (p) => [p.x + p.w / 2, p.y + 25];
+const edgeEls = [];
+for (const [a, b] of EDGES) {
+  const A = PARTS[a], B = PARTS[b];
+  const [x1, y1] = center(A), [x2, y2] = center(B);
+  const d = Math.abs(y1 - y2) < 2 ? `M${x1} ${y1}L${x2} ${y2}` : `M${x1} ${y1} C ${x1} ${(y1 + y2) / 2}, ${x2} ${(y1 + y2) / 2}, ${x2} ${y2}`;
+  const p = sv('path', { class: 'edge', d }); p.dataset.a = a; p.dataset.b = b; edgeEls.push(p); map.append(p);
+}
+/* Wrap box titles and subtitles to the box width; every box in a row gets the height of the tallest. */
+function wrapText(s, max) {
+  const toks = [];
+  for (const t of s.split(' ')) { if ((t === '·' || t === '+') && toks.length) toks[toks.length - 1] += ' ' + t; else toks.push(t); }
+  const out = [''];
+  for (const t of toks) { const cur = out[out.length - 1]; if (cur && (cur + ' ' + t).length > max) out.push(t); else out[out.length - 1] = cur ? cur + ' ' + t : t; }
+  return out;
+}
+const rowH = {};
+for (const p of Object.values(PARTS)) {
+  const h = 50 + (wrapText(p.label, Math.floor((p.w - 20) / 7.75)).length - 1) * 15 + (wrapText(p.sub, Math.floor((p.w - 20) / 6.5)).length - 1) * 13;
+  rowH[p.y] = Math.max(rowH[p.y] || 50, h);
+}
+const nodeEls = {};
+for (const [id, p] of Object.entries(PARTS)) {
+  const g = sv('g', { class: 'node', tabindex: '0', role: 'button', 'aria-label': p.title });
+  const L = wrapText(p.label, Math.floor((p.w - 20) / 7.75)), S = wrapText(p.sub, Math.floor((p.w - 20) / 6.5));
+  const lines = (arr, cls, y0, step) => sv('text', { class: cls, x: p.x + 10, y: y0 }, arr.map((t, i) => sv('tspan', { x: p.x + 10, dy: i ? step : 0, text: t })));
+  g.append(sv('rect', { x: p.x, y: p.y, width: p.w, height: rowH[p.y] }), lines(L, null, p.y + 21, 15), lines(S, 'sub', p.y + 38 + (L.length - 1) * 15, 13));
+  g.addEventListener('click', () => pick(id));
+  g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(id); } });
+  nodeEls[id] = g; map.append(g);
+}
+const detail = document.getElementById('detail');
+function pick(id) {
+  const p = PARTS[id];
+  for (const [k, g] of Object.entries(nodeEls)) g.classList.toggle('on', k === id);
+  for (const e of edgeEls) e.classList.toggle('hot', e.dataset.a === id || e.dataset.b === id);
+  detail.replaceChildren(
+    el('span', { class: 'eyebrow', text: `${p.lines} lines` }),
+    el('h3', { text: p.title }),
+    el('ul', {}, p.does.map((d) => el('li', { text: d }))),
+    el('div', { class: 'files' }, p.files.map((f) => el('code', { text: f }))));
+}
+pick('notes');
+
+/* ---------- Passage anatomy: marks open a sheet, as in the app ---------- */
+const RENDER = [
+  'A way that can be [[told as a way|ke-dao]]', 'is not the [[constant|chang]] Dao.', '',
+  'Alike, call them [[dark|xuan]].', 'Dark, and darker still:', 'the [[gate|men]] of all fineness.', '',
+  '[[These two come out together|pair-wu-you]]', 'and differ in name.'];
+const KIND = { wordplay: 'Wordplay', gap: 'For English readers', etymology: 'Etymology', pair: 'Paired opposites' };
+const sheet = document.getElementById('sheet');
+let stack = [];
+function richText(s, onMark) {
+  const out = []; let last = 0;
+  for (const m of s.matchAll(/\[\[([^\]|]+)\|([\w-]+)\]\]/g)) {
+    if (m.index > last) out.push(s.slice(last, m.index));
+    out.push(NOTES[m[2]] ? el('button', { class: 'mark', type: 'button', text: m[1], onclick: () => onMark(m[2]) }) : m[1]);
+    last = m.index + m[0].length;
+  }
+  out.push(s.slice(last));
+  return out;
+}
+function showNote(id, push = true) {
+  const n = NOTES[id]; if (!n) return;
+  if (push) stack.push(id);
+  document.getElementById('sheet-kind').textContent = KIND[n.kind] || n.kind;
+  document.getElementById('sheet-title').textContent = n.title;
+  document.getElementById('sheet-crumbs').textContent = stack.length > 1 ? stack.map((s) => NOTES[s].title).join(' › ') : '';
+  document.getElementById('sheet-body').replaceChildren(...n.body.split(/\n{2,}/).map((p) => el('p', {}, richText(p, (x) => showNote(x)))));
+  sheet.classList.add('in');
+}
+function showChar(c) {
+  stack = [];
+  const SENSE = { 道: 'dào · way, road; to tell; to lead', 可: 'kě · can, may', 非: 'fēi · not, is not', 常: 'cháng · constant, regular; always', 名: 'míng · name; to name' };
+  document.getElementById('sheet-kind').textContent = 'Character';
+  document.getElementById('sheet-title').textContent = c;
+  document.getElementById('sheet-crumbs').textContent = '';
+  document.getElementById('sheet-body').replaceChildren(el('p', { lang: 'zh-Hant', style: 'font-size:3.4rem;line-height:1', text: c }), el('p', { text: SENSE[c] || '' }), el('p', { class: 'muted small', text: 'In the app: a Mandarin recording, parts, a Shuowen line, a story, and the brush strokes drawn in order.' }));
+  sheet.classList.add('in');
+}
+document.getElementById('sheet-x').addEventListener('click', () => { sheet.classList.remove('in'); stack = []; });
+const zh = document.getElementById('zh');
+for (const c of ZH) zh.append(/\p{Script=Han}/u.test(c) ? el('span', { class: 'han', role: 'button', tabindex: '0', text: c, onclick: () => showChar(c), onkeydown: (e) => { if (e.key === 'Enter') showChar(c); } }) : c);
+const render = document.getElementById('render');
+for (const line of RENDER) render.append(line ? el('div', {}, richText(line, (id) => { stack = []; showNote(id); })) : el('div', { style: 'height:.6rem' }));
+</script>
+
+</body>
+</html>

@@ -1,0 +1,6 @@
+# Cloudflare static-asset headers (not served as a file).
+# The script forms come from Wikimedia Commons. The Atlas shows them through <img>; this stops any script in them
+# from running even when a reader opens one of the files directly.
+/atlas/forms/*
+  Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:
+  X-Content-Type-Options: nosniff
