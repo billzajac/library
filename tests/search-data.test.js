@@ -225,11 +225,12 @@ test('searchAll: a book with far lower word scores still shows; plain searchResu
 
 test('searchAll: word matches of all books first, by score; then meaning-only matches, by score', () => {
   const { index, books } = mergeBooks([tao(), yi()]);
-  const r = searchAll(model, 'water', index, Object.keys(books));
+  const r = searchAll(model, 'water flood', index, Object.keys(books)); // word and meaning matches in both books
   assert.ok(r.length > 0);
   const firstMeaning = r.findIndex(([, , e]) => e === false);
   const exact = firstMeaning < 0 ? r : r.slice(0, firstMeaning);
   const close = firstMeaning < 0 ? [] : r.slice(firstMeaning);
+  assert.ok(exact.length > 0 && close.length > 0, 'both groups appear');
   assert.ok(close.every(([, , e]) => e === false));
   const desc = (xs) => xs.every(([, s], i) => i === 0 || xs[i - 1][1] >= s);
   assert.ok(desc(exact) && desc(close));
