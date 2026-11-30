@@ -91,7 +91,7 @@
 
 **Interfaces:**
 - `core.js`: a copy of book-of-changes `app/js/core/search.js` plus `visibleResults`, `searchResults`, `MEANING_MIN`, `MEANING_FLOOR`, `MEANING_MAX`, `MAX_RESULTS`, and the `latin` filter from `app/js/core/search-view.js`, with no DOM code. First line: "Copy of book-of-changes app/js/core/search.js + the ranking of core/search-view.js; keep alike."
-- `books.json`: `[{ "id": "tao", "title": "Tao Te Ching", "origin": "https://tao.tensor.group" }, { "id": "yijing", "title": "Yi Jing", "origin": "https://yijing.tensor.group" }]`.
+- `books.json`: `[{ "id": "tao", "title": "Tao Te Jing", "origin": "https://tao.tensor.group" }, { "id": "yijing", "title": "Yi Jing", "origin": "https://yijing.tensor.group" }]`.
 - `data.js` exports:
   - `mergeBooks(parts) → { index, books }`, where `parts` is `[{ book, ix, vecs, lib }]` (`ix` parsed `index.json`, `vecs` ArrayBuffer, `lib` parsed `library.json`). `index` is what `rank()` reads (`docs, dim, vecs, texts, titles, names`) over all books; each `index.docs[i]` adds `book` (id), `href`, `context`, `label` (from `lib.labels[type]`), `n` (its index in its own book). `books` maps id → `{ title, origin, offset, count }`.
   - `checkBook(ix, lib) → null | string` (the reason to skip: `'version'` when `lib.v !== 1`, `'mismatch'` when the `vecsHash` values differ, `'model'` when `ix.model` is not `potion-r29k-256-q4`).

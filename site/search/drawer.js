@@ -12,7 +12,7 @@ export function drawerContent(doc, book, excerpt, loading = true) {
     context: doc.context || '',
     text: excerpt ?? doc.snippet ?? '',
     loading: excerpt == null && loading,
-    href: `${book.origin}/${doc.href}`,
+    href: `${book.origin}/${String(doc.href ?? '').replace(/^\//, '')}`, // one slash, also for a "/path" href
     linkText: `Read it in ${book.title} →`,
   };
 }
@@ -42,6 +42,7 @@ export function closeDrawer() {
   root.remove();
   scrim.remove();
   document.querySelector('main')?.removeAttribute('inert');
+  document.documentElement.classList.remove('drawer-open');
   if (opener?.isConnected) opener.focus({ preventScroll: true });
   onClose?.();
 }
@@ -65,6 +66,7 @@ export function openDrawer({ doc, book, excerpt = null, loading = true, opener =
   const body = el('div', 'drawer-body');
   if (c.context) body.append(el('p', 'drawer-context', c.context));
   const textEl = el('p', 'drawer-text', c.text);
+  textEl.setAttribute('aria-live', 'polite'); // the excerpt is read out when it arrives (setExcerpt), not the whole drawer
   const noteEl = el('p', 'drawer-note muted', 'Loading the full excerpt…');
   noteEl.hidden = !c.loading;
   const link = el('a', 'drawer-link', c.linkText);
@@ -77,6 +79,7 @@ export function openDrawer({ doc, book, excerpt = null, loading = true, opener =
   root.append(grab, head, body);
   document.body.append(scrim, root);
   document.querySelector('main')?.setAttribute('inert', '');
+  document.documentElement.classList.add('drawer-open'); // the page under the scrim does not scroll
 
   const focusables = () => [...root.querySelectorAll('button, a[href]')].filter((n) => !n.hidden);
   const onKey = (e) => {

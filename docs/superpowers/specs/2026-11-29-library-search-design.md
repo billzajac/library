@@ -92,11 +92,13 @@ Each book serves four files under `/data/search/` (two exist today):
 }
 ```
 
+The Library shows its own names from books.json (its shelf says Tao Te Jing); a book's own title in its export is not used for display.
+
 - `excerpts.json` (new, about 2 MB): `{ "v": 1, "vecsHash": "…", "excerpts": ["…", …] }`, one per doc in the
   same order. The Library loads it in the background after the first results; only the drawer needs it.
   (Claude's call, from the builder check: one file would make the first results wait for 2 MB per book.)
 - `docs[i]` belongs to `index.json` `docs[i]`. `vecsHash` must match, or the Library skips the book (a stale
-  cached file from another build). It shows "Tao Te Ching could not load" in the status.
+  cached file from another build). It shows "Tao Te Jing could not load" in the status.
 - `href` is relative to `book.origin`. The book decides it, so a book can move a result to a more exact link
   later without a Library change.
   - The rule for every book: an item with a page links to that page. An item with no page of its own
@@ -122,7 +124,7 @@ precache entry for it would fail the service worker's install.
 ### The Library side
 
 - `site/search/books.json`: the book list, one entry per book, in shelf order:
-  `[{ "id": "tao", "title": "Tao Te Ching", "origin": "https://tao.tensor.group" }, …]`.
+  `[{ "id": "tao", "title": "Tao Te Jing", "origin": "https://tao.tensor.group" }, …]`.
   The title here draws the filter buttons before any book has loaded. Adding a book is one entry here.
 - `site/search/index.html` + `site/search/search.js`: the search page. The query lives in the hash,
   `/search/#q=…`, as in the books (`#/search?q=`), so the browser never sends it to the server. A search field
@@ -143,8 +145,7 @@ precache entry for it would fail the service worker's install.
   index). Fetch each book's `excerpts.json` after the first results, in the background.
 - A book that fails to load (offline, CORS, bad hash, unknown `v`) is left out. The status line says which
   book is missing; the other books still search.
-- Status while loading follows the books' wording ("Loading meaning search (about 4 MB, once)…"), plus the
-  per-book index sizes.
+- Status while loading: "Loading search (about 7 MB, once)…" (the model, 3.1 MB, and two books' indexes).
 
 ### The page
 

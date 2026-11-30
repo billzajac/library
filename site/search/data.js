@@ -1,6 +1,9 @@
 // The Library's search data: every book's index, merged into one index that rank() reads.
 // Each book serves /data/search/{index.json, vecs.bin, library.json, excerpts.json} from its own origin.
-import { loadIndex, loadModel as buildModel, MODEL } from './core.js';
+import { loadIndex, loadModel as buildModel, searchResults, MODEL } from './core.js';
+
+/** The dimension of the model's vectors (its meta: dim). */
+export const DIM = 256;
 
 /**
  * Merge per-book data. parts: [{ book: { id, title, origin }, ix, vecs (ArrayBuffer), lib, idx? }]; idx is the
@@ -30,59 +33,131 @@ export function mergeBooks(parts) {
   return { index, books };
 }
 
-/** null when the book's files can merge; else the reason to skip it: 'version', 'mismatch', or 'model'. */
-export function checkBook(ix, lib) {
+/**
+ * null when the book's files can merge; else the reason to skip it: 'version', 'mismatch', or 'model'.
+ * dim: the dimension of the model (its meta), when the caller has it.
+ */
+export function checkBook(ix, lib, dim = DIM) {
   if (lib?.v !== 1) return 'version';
-  if (ix?.vecsHash !== lib.vecsHash || lib.docs?.length !== ix.docs?.length) return 'mismatch';
-  if (ix.model !== MODEL) return 'model';
+  if (ix?.vecsHash !== lib.vecsHash || lib.docs?.length !== ix.docs?.length || ix.count !== ix.docs?.length) return 'mismatch';
+  if (ix.model !== MODEL || ix.dim !== dim) return 'model';
   return null;
 }
 
-const get = (fetchFn, url, as) => fetchFn(url).then((r) => {
-  if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  return r[as]();
-});
+/**
+ * The files of one load (a book, or the model), with one timeout for all of them: after ms, every fetch is
+ * aborted and each get() rejects, also when fetchFn does not read the signal.
+ */
+function loader(fetchFn, ms) {
+  const ctl = new AbortController();
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => { ctl.abort(); reject(new Error('timeout')); }, ms);
+  });
+  late.catch(() => {});
+  const get = (url, as) => Promise.race([late, fetchFn(url, { signal: ctl.signal }).then((r) => {
+    if (!r.ok) throw new Error(`${url}: ${r.status}`);
+    return r[as]();
+  })]);
+  return { get, done: () => clearTimeout(timer) };
+}
 const file = (book, name) => `${book.origin}/data/search/${name}`;
 
+/** A book's files (index.json, vecs.bin, library.json) wait at most this long. */
+export const BOOK_TIMEOUT = 20000;
+/** The model's files wait at most this long. */
+export const MODEL_TIMEOUT = 30000;
+
 /**
- * Fetch and merge the books of list ([{ id, title, origin }]). A book that does not load, or that checkBook
- * rejects, goes to missing (its title from the list) and the rest still merge.
+ * Fetch and merge the books of list ([{ id, title, origin }]). A book that does not load in time, or that
+ * checkBook rejects, goes to missing (its title from the list) and the rest still merge.
+ * have: the parts of an earlier load. Their books are not fetched again; they merge with the new ones, in the
+ * order of list. parts: the loaded books, to pass as have on a retry.
  */
-export async function loadBooks(list, { fetchFn = (...a) => fetch(...a) } = {}) {
+export async function loadBooks(list, { fetchFn = (...a) => fetch(...a), timeout = BOOK_TIMEOUT, have = [], dim = DIM } = {}) {
   const results = await Promise.all(list.map(async (book) => {
+    const old = have.find((p) => p.book.id === book.id);
+    if (old) return old;
+    const { get, done } = loader(fetchFn, timeout);
     try {
       const [ix, vecs, lib] = await Promise.all([
-        get(fetchFn, file(book, 'index.json'), 'json'),
-        get(fetchFn, file(book, 'vecs.bin'), 'arrayBuffer'),
-        get(fetchFn, file(book, 'library.json'), 'json'),
+        get(file(book, 'index.json'), 'json'),
+        get(file(book, 'vecs.bin'), 'arrayBuffer'),
+        get(file(book, 'library.json'), 'json'),
       ]);
-      if (checkBook(ix, lib)) return { book, bad: true };
+      if (checkBook(ix, lib, dim)) return { book, bad: true };
       const idx = loadIndex(ix, vecs); // throws when vecs.bin is not the one index.json names
       return { book, ix, vecs, lib, idx };
     } catch {
       return { book, bad: true };
+    } finally {
+      done();
     }
   }));
   const missing = results.filter((r) => r.bad).map((r) => r.book.title);
-  const { index, books } = mergeBooks(results.filter((r) => !r.bad));
-  return { index, books, missing };
+  const parts = results.filter((r) => !r.bad);
+  const { index, books } = mergeBooks(parts);
+  return { index, books, missing, parts };
 }
 
-/** The long excerpts of a book (one per doc), or null when excerpts.json is missing, fails to load, has another version, or is not the one built with its index. */
-export async function loadExcerpts(book, { fetchFn = (...a) => fetch(...a) } = {}) {
+/**
+ * The long excerpts of a book (one per doc), or null when excerpts.json is missing, fails to load in time, has
+ * another version, is not the one built with its index, or does not hold one excerpt per doc.
+ */
+export async function loadExcerpts(book, { fetchFn = (...a) => fetch(...a), timeout = MODEL_TIMEOUT } = {}) {
+  const { get, done } = loader(fetchFn, timeout);
   try {
-    const ex = await get(fetchFn, file(book, 'excerpts.json'), 'json');
-    return ex.v === 1 && ex.vecsHash === book.vecsHash ? ex.excerpts : null;
+    const ex = await get(file(book, 'excerpts.json'), 'json');
+    const ok = ex.v === 1 && ex.vecsHash === book.vecsHash && Array.isArray(ex.excerpts) && ex.excerpts.length === book.count;
+    return ok ? ex.excerpts : null;
   } catch {
     return null;
+  } finally {
+    done();
   }
 }
 
-/** The meaning model, from this site (/model/). */
-export async function loadModel({ fetchFn = (...a) => fetch(...a) } = {}) {
-  const [meta, buf] = await Promise.all([
-    get(fetchFn, `/model/${MODEL}.json`, 'json'),
-    get(fetchFn, `/model/${MODEL}.bin`, 'arrayBuffer'),
-  ]);
-  return buildModel(meta, buf);
+/** The meaning model, from this site (/model/). Rejects after timeout ms. */
+export async function loadModel({ fetchFn = (...a) => fetch(...a), timeout = MODEL_TIMEOUT } = {}) {
+  const { get, done } = loader(fetchFn, timeout);
+  try {
+    const [meta, buf] = await Promise.all([
+      get(`/model/${MODEL}.json`, 'json'),
+      get(`/model/${MODEL}.bin`, 'arrayBuffer'),
+    ]);
+    return buildModel(meta, buf);
+  } finally {
+    done();
+  }
+}
+
+/** Under "All", each book keeps at least this many places (or all its results, when it has fewer). */
+export const RESERVED = 10;
+
+/**
+ * The results under "All". Each book is ranked with its own cuts (searchResults with a filter for that book),
+ * so a book with high word scores does not push the other books under the cut. Then the lists merge: the word
+ * matches (exact) of all books first, by score; then the meaning-only matches, by score. When more than limit
+ * results remain, results drop from the end of that order, but each book keeps min(its count, RESERVED) places
+ * (less when the books are so many that their places would pass limit).
+ * bookIds: the books in index (the keys of mergeBooks().books). Returns [doc, score, exact], as searchResults.
+ */
+export function searchAll(model, q, index, bookIds, { limit = 40 } = {}) {
+  const per = bookIds.map((id) => searchResults(model, q, index, { filter: (d) => index.docs[d].book === id, limit }));
+  const all = per.flat();
+  const byScore = (a, b) => b[1] - a[1];
+  const merged = [...all.filter(([, , e]) => e !== false).sort(byScore), ...all.filter(([, , e]) => e === false).sort(byScore)];
+  const most = Math.min(RESERVED, Math.floor(limit / Math.max(1, bookIds.length)));
+  const kept = new Map(bookIds.map((id, i) => [id, per[i].length]));
+  const reserved = new Map(bookIds.map((id, i) => [id, Math.min(per[i].length, most)]));
+  let total = merged.length;
+  const drop = new Set();
+  for (let i = merged.length - 1; i >= 0 && total > limit; i--) {
+    const id = index.docs[merged[i][0]].book;
+    if (kept.get(id) <= reserved.get(id)) continue;
+    drop.add(i);
+    kept.set(id, kept.get(id) - 1);
+    total--;
+  }
+  return merged.filter((_, i) => !drop.has(i));
 }

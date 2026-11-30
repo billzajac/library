@@ -22,6 +22,7 @@
 .r-snip { font-size: .98rem; color: var(--ink-2); overflow-wrap: anywhere; }
 .search-results { display: grid; gap: .6rem; }
 
+html.drawer-open { overflow: hidden; }
 .drawer-scrim { touch-action: none; position: fixed; inset: 0; background: rgba(0, 0, 0, .4); z-index: 40; }
 .drawer { overscroll-behavior: contain; position: fixed; z-index: 41; background: var(--paper); color: var(--ink); display: grid; grid-template-rows: auto auto minmax(0, 1fr); overflow: hidden; box-shadow: 0 -10px 30px rgba(0, 0, 0, .25); }
 .drawer-grab { width: 2.5rem; height: 5px; border-radius: 3px; background: var(--rule); margin: .6rem auto .2rem; touch-action: none; }

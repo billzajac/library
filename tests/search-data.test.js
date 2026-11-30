@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadIndex, loadModel, embed, toInt8, bytesHash, searchResults } from '../site/search/core.js';
-import { mergeBooks, checkBook, loadBooks, loadExcerpts } from '../site/search/data.js';
+import { mergeBooks, checkBook, loadBooks, loadExcerpts, loadModel as fetchModel, searchAll } from '../site/search/data.js';
 
 const dir = new URL('../site/model/', import.meta.url);
 const bin = readFileSync(new URL('potion-r29k-256-q4.bin', dir));
@@ -144,4 +144,105 @@ test('mergeBooks uses a part\'s loaded idx and does not load its index again', (
   const idx = loadIndex(a.ix, a.vecs);
   const { index } = mergeBooks([{ ...a, vecs: new ArrayBuffer(0), idx }]); // loadIndex would throw on this vecs
   assert.equal(index.docs.length, 3);
+});
+
+test('checkBook: a count that is not the number of docs is a mismatch; another dimension is the model reason', () => {
+  const { ix, lib } = tao();
+  assert.equal(checkBook({ ...ix, count: ix.count + 1 }, lib), 'mismatch');
+  assert.equal(checkBook({ ...ix, dim: 300 }, lib), 'model');
+  assert.equal(checkBook(ix, lib, 128), 'model', 'the dimension of the loaded model, when the caller has it');
+  assert.equal(checkBook(ix, lib, 256), null);
+});
+
+test('loadExcerpts returns null when excerpts is not a list of one excerpt per doc', async () => {
+  const books = [tao(), yi()];
+  const { books: map } = mergeBooks(books);
+  assert.equal(await loadExcerpts(map.tao, { fetchFn: fakeFetch(books, { excerpts: { tao: { excerpts: ['a', 'b'] } } }) }), null);
+  assert.equal(await loadExcerpts(map.tao, { fetchFn: fakeFetch(books, { excerpts: { tao: { excerpts: 'abc' } } }) }), null);
+  assert.equal(await loadExcerpts(map.tao, { fetchFn: fakeFetch(books, { excerpts: { tao: { excerpts: undefined } } }) }), null);
+});
+
+// A fetchFn that never answers for one book (the others as fakeFetch).
+const hangFetch = (books, id) => {
+  const f = fakeFetch(books);
+  return (url, opts) => (url.startsWith(`https://${id}.example`) ? new Promise(() => {}) : f(url, opts));
+};
+
+test('loadBooks: a book that never answers goes to missing after the timeout; the other merges', async () => {
+  const t0 = Date.now();
+  const { index, missing } = await loadBooks(LIST, { fetchFn: hangFetch([tao(), yi()], 'yijing'), timeout: 50 });
+  assert.ok(Date.now() - t0 < 2000);
+  assert.deepEqual(missing, ['Yi Jing']);
+  assert.equal(index.docs.length, 3);
+});
+
+test('loadBooks passes an abort signal to each fetch', async () => {
+  const signals = [];
+  const f = fakeFetch([tao(), yi()]);
+  await loadBooks(LIST, { fetchFn: (url, opts) => { signals.push(opts?.signal); return f(url, opts); } });
+  assert.equal(signals.length, 6);
+  assert.ok(signals.every((s) => s instanceof AbortSignal));
+});
+
+test('loadModel rejects after its timeout when the model never answers', async () => {
+  await assert.rejects(fetchModel({ fetchFn: () => new Promise(() => {}), timeout: 50 }));
+});
+
+test('loadBooks with have: loads only the books not in it, and merges all in list order', async () => {
+  const books = [tao(), yi()];
+  const first = await loadBooks(LIST, { fetchFn: fakeFetch(books, { fail: 'tao' }) });
+  assert.deepEqual(first.missing, ['Tao Te Ching']);
+  assert.equal(first.parts.length, 1);
+  const urls = [];
+  const f = fakeFetch(books);
+  const again = await loadBooks(LIST, { fetchFn: (url, o) => { urls.push(url); return f(url, o); }, have: first.parts });
+  assert.ok(urls.every((u) => u.startsWith('https://tao.example')), 'the loaded book is not fetched again');
+  assert.deepEqual(again.missing, []);
+  assert.deepEqual(Object.keys(again.books), ['tao', 'yijing']);
+  assert.equal(again.books.tao.offset, 0);
+  assert.equal(again.index.docs.length, 6);
+  assert.equal(again.parts.length, 2);
+});
+
+// Two books for the merge: "big" has 60 docs about water with water in the title (high scores); "small" has 15
+// docs that name water once among other words (low scores).
+const TOPICS = ['river', 'rain', 'sea', 'lake', 'stream', 'flood', 'spring', 'tide', 'wave', 'ice'];
+const big = () => makeBook('big', 'Big', Array.from({ length: 60 }, (_, i) => ['passage', `Water ${i}`,
+  `Water and more water: the ${TOPICS[i % 10]} water flows, water ${i} again water.`]));
+const small = () => makeBook('small', 'Small', Array.from({ length: 15 }, (_, i) => ['note', `Market day ${i}`,
+  `The carts, the bread, the coins, the horses ${i}, the shouting crowd, the old shoemaker, and a cup of water.`]));
+
+test('searchAll: a book with far lower word scores still shows; plain searchResults drops it', () => {
+  const { index, books } = mergeBooks([big(), small()]);
+  const plain = searchResults(model, 'water', index);
+  assert.ok(!plain.some(([d]) => index.docs[d].book === 'small'), 'the fixture shows the crowding');
+  const r = searchAll(model, 'water', index, Object.keys(books));
+  const n = (id) => r.filter(([d]) => index.docs[d].book === id).length;
+  assert.equal(r.length, 40, 'at most 40');
+  assert.equal(n('small'), 10, 'the small book keeps its 10 reserved places');
+  assert.equal(n('big'), 30);
+});
+
+test('searchAll: word matches of all books first, by score; then meaning-only matches, by score', () => {
+  const { index, books } = mergeBooks([tao(), yi()]);
+  const r = searchAll(model, 'water', index, Object.keys(books));
+  assert.ok(r.length > 0);
+  const firstMeaning = r.findIndex(([, , e]) => e === false);
+  const exact = firstMeaning < 0 ? r : r.slice(0, firstMeaning);
+  const close = firstMeaning < 0 ? [] : r.slice(firstMeaning);
+  assert.ok(close.every(([, , e]) => e === false));
+  const desc = (xs) => xs.every(([, s], i) => i === 0 || xs[i - 1][1] >= s);
+  assert.ok(desc(exact) && desc(close));
+  assert.deepEqual([...new Set(exact.map(([d]) => index.docs[d].book))].sort(), ['tao', 'yijing']);
+});
+
+test('searchAll: under the cap every result stays; the limit option caps it', () => {
+  const { index, books } = mergeBooks([big(), small()]);
+  const r = searchAll(model, 'water', index, Object.keys(books), { limit: 20 });
+  assert.equal(r.length, 20);
+  assert.equal(r.filter(([d]) => index.docs[d].book === 'small').length, 10);
+  const two = mergeBooks([tao(), yi()]);
+  const a = searchAll(model, 'water', two.index, Object.keys(two.books));
+  const per = ['tao', 'yijing'].reduce((s, id) => s + searchResults(model, 'water', two.index, { filter: (d) => two.index.docs[d].book === id }).length, 0);
+  assert.equal(a.length, per);
 });

@@ -1,8 +1,9 @@
 // Copy of book-of-changes app/js/core/search.js (without makeSearchData and its CacheStorage helpers) + the ranking of core/search-view.js; keep alike.
-// Static-embedding search: a BERT WordPiece tokenizer and a Model2Vec-style lookup. (Core.)
-// A text's vector is the mean of its tokens' vectors, normalized. No neural network runs here: the
-// model is a table of 4-bit token vectors (app/model/). Pure functions, used by the browser and by
-// scripts/core/search-index.mjs, so queries and documents share one code path.
+// In the Library: the search engine of the search page (site/search/). data.js loads the books' indexes and
+// the model (site/model/) with it, and page.js ranks the queries with it. tests/core-copy.test.js checks the copy.
+// Static-embedding search: a BERT WordPiece tokenizer and a Model2Vec-style lookup. A text's vector is the
+// mean of its tokens' vectors, normalized. No neural network runs here: the model is a table of 4-bit token
+// vectors. Pure functions; the books build their indexes with the same code, so queries and docs agree.
 
 export const MODEL = 'potion-r29k-256-q4';
 

@@ -40,3 +40,8 @@ test('drawerContent with the excerpt', () => {
   assert.equal(c.text, 'The long text.');
   assert.equal(c.loading, false);
 });
+
+test('drawerContent: an href with a leading slash gives one slash after the origin', () => {
+  assert.equal(drawerContent({ ...doc, href: '/x' }, book, null).href, 'https://tao.tensor.group/x');
+  assert.equal(drawerContent({ ...doc, href: '#/p/8' }, book, null).href, 'https://tao.tensor.group/#/p/8');
+});
