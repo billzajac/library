@@ -9,7 +9,7 @@ This folder is not deployed. Only `site/` goes to library.tensor.group.
 |---|---|---|
 | Tao Te Ching · Tao of Power | `~/code/tao-of-power` (public, MIT) | tao.tensor.group |
 | Book of Changes | `~/code/book-of-changes` (public, MIT) | yijing.tensor.group |
-| Library (this hub) | `~/code/library` (public, `tensorgroup/library` on GitHub) | library.tensor.group |
+| Library (this hub) | `~/code/library` (public, MIT, `tensorgroup/library` on GitHub) | library.tensor.group |
 
 - Start a new app from the Book of Changes core, not from the Tao app. The core is text-agnostic (`app/js/core/`, `worker/`, `scripts/core/`). The text lives in a "text pack". `docs/template.md` in book-of-changes explains the split.
 - `scripts/check-core.mjs` fails when text-specific words get into the core. Keep it passing.
