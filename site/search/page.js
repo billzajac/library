@@ -104,7 +104,7 @@ async function start() {
       if (b.missing.length >= data.missing.length) return;
       data = b;
       run({ again: false });
-    });
+    }).catch(() => { retrying = null; }); // a failed retry may run again on the next search
   };
 
   const boxToTop = () => {

@@ -45,21 +45,27 @@ export function checkBook(ix, lib, dim = DIM) {
 }
 
 /**
- * The files of one load (a book, or the model), with one timeout for all of them: after ms, every fetch is
- * aborted and each get() rejects, also when fetchFn does not read the signal.
+ * The files of one load (a book, or the model). Each fetch waits at most ms for the server to answer (the
+ * response headers); then it is aborted and its get() rejects, also when fetchFn does not read the signal.
+ * The download of the body is not timed: on a slow phone link the 3 MB model takes longer than any fair
+ * limit, and an aborted download is not cached, so a timed body would never finish.
  */
 function loader(fetchFn, ms) {
-  const ctl = new AbortController();
-  let timer;
-  const late = new Promise((_, reject) => {
-    timer = setTimeout(() => { ctl.abort(); reject(new Error('timeout')); }, ms);
-  });
-  late.catch(() => {});
-  const get = (url, as) => Promise.race([late, fetchFn(url, { signal: ctl.signal }).then((r) => {
-    if (!r.ok) throw new Error(`${url}: ${r.status}`);
-    return r[as]();
-  })]);
-  return { get, done: () => clearTimeout(timer) };
+  const get = (url, as) => {
+    const ctl = new AbortController();
+    let timer;
+    const late = new Promise((_, reject) => {
+      timer = setTimeout(() => { ctl.abort(); reject(new Error('timeout')); }, ms);
+    });
+    late.catch(() => {});
+    return Promise.race([late, fetchFn(url, { signal: ctl.signal })])
+      .finally(() => clearTimeout(timer))
+      .then((r) => {
+        if (!r.ok) throw new Error(`${url}: ${r.status}`);
+        return r[as]();
+      });
+  };
+  return { get, done: () => {} };
 }
 const file = (book, name) => `${book.origin}/data/search/${name}`;
 

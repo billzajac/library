@@ -184,6 +184,18 @@ test('loadBooks passes an abort signal to each fetch', async () => {
   assert.ok(signals.every((s) => s instanceof AbortSignal));
 });
 
+test('loadBooks: the timeout covers only the wait for an answer, not a slow download', async () => {
+  // A slow phone link: every server answers at once, and each body takes longer than the timeout to arrive.
+  const f = fakeFetch([tao(), yi()]);
+  const slowBody = (url, opts) => f(url, opts).then((r) => {
+    const late = (k) => () => new Promise((res) => setTimeout(() => res(r[k]()), 120));
+    return { ok: r.ok, status: r.status, json: late('json'), arrayBuffer: late('arrayBuffer') };
+  });
+  const { missing, index } = await loadBooks(LIST, { fetchFn: slowBody, timeout: 50 });
+  assert.deepEqual(missing, []);
+  assert.ok(index.docs.length > 0);
+});
+
 test('loadModel rejects after its timeout when the model never answers', async () => {
   await assert.rejects(fetchModel({ fetchFn: () => new Promise(() => {}), timeout: 50 }));
 });
