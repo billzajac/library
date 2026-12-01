@@ -18,6 +18,26 @@ npm run eval -- --json      # scores only, as JSON
 
 Pass `--yijing <repo>` or `--tao <repo>` when a book repo is in another folder.
 
+## Chapter search
+
+Since December 1, 2026, each reader page can search by chapter with BGE-small-en-v1.5 (int8, onnxruntime-web,
+`deep.js`), after the reader taps Download (about 37 MB, once). The eval measures that state:
+
+- A book run calls the book's own `searchDeep()` with its chapter vectors (`app/data/search/deep.bin`) and
+  model files (`app/model/bge/`, made by `npm run build` in the book).
+- A Library run calls `searchAllDeep()` with the Library's model (`site/model/bge/`, made by `npm run build`
+  here) and each book's chapter vectors.
+- `--static` runs word and static-meaning search only, as a reader sees it before the download.
+
+The report adds four sections. None of them is in the baseline.
+
+- **Chapter search answered:** how many concept queries went to chapter search on each run.
+- **Required chapter order without the download:** the four orders on word and static-meaning search.
+- **Fresh phrasings:** `eval/probes-fresh.json`, ten phrasings written before the first run of the shipped code.
+- **Off-topic controls:** the unrelated questions of `eval/probes-fresh.json` and the 48 held-out answerable
+  controls of the experiment. `--check` fails when an unrelated question shows results on a reader surface, or
+  when an answerable control shows none.
+
 ## What it runs
 
 Each golden query runs three ways:

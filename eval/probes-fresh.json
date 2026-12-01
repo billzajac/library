@@ -1,5 +1,5 @@
 {
-  "note": "Fresh phrasings written 2026-11-30 before any run, frozen. Not in golden, probes.json, or abstention-controls.json. Reported by the eval, not gated. Each pair: [query, intended hexagram]; the rival is the other of 35 and 36.",
+  "note": "Fresh phrasings written 2026-11-30, frozen before the first run of the shipped code (the prototype saw them once). Not in golden, probes.json, or abstention-controls.json. pairs: [query, intended hexagram], the rival is the other of 35 and 36; reported, not gated. unrelated: the password reset and 7 more; --check fails when one shows results on a reader surface.",
   "pairs": [
     ["my manager takes credit and I stay quiet to keep my job", 36],
     ["lying low until a dangerous leader is gone", 36],

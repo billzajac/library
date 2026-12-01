@@ -25,7 +25,7 @@ const TOLERANCE = 0.02;
 // Each book: its repo, its unit count, and the modules of its own search page (loadIndex, searchResults).
 const BOOKS = {
   yijing: { repo: '../book-of-changes', units: 64, code: ['app/js/core/search.js', 'app/js/core/search-view.js'] },
-  tao: { repo: '../tao-of-power', units: 81, code: ['app/js/search-core.js'] },
+  tao: { repo: '../tao-of-power', units: 81, code: ['app/js/search-core.js', 'app/js/search-deep.js'] },
 };
 // The module of each book that loads its chapter search from disk (deepFromDisk), the first that exists.
 const DEEP_LOADERS = ['scripts/core/deep-index.mjs', 'scripts/deep-index.mjs', 'scripts/lib/deep-index.mjs'];
