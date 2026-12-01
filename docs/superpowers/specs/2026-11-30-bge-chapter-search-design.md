@@ -1,6 +1,9 @@
 # BGE chapter search on device — design
 
-Date: 2026-11-30. Status: draft for panel review. Billy chose this path ("Ship BGE on-device").
+Date: 2026-11-30. Status: superseded by `docs/superpowers/plans/2026-11-30-bge-chapter-search.md` and the code.
+After the panel: the download is about 38 MB measured live (Cloudflare does not compress the model), it loads
+after one tap (remembered; again only when the browser still holds it), and the off-topic controls are gated.
+Billy chose this path ("Ship BGE on-device").
 
 ## Problem
 
