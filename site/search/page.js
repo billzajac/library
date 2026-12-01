@@ -1,6 +1,11 @@
 // The Library search page. The query lives in the hash (#q=...), so the browser never sends it to the server.
-import { searchResults } from './core.js';
+import { searchResults, keywords, knowsAWord } from './core.js';
 import { loadModel, loadBooks, loadExcerpts, searchAll } from './data.js';
+import { routeDeep, deepSupported } from './deep.js';
+import { searchAllDeep, loadDeepSearch, mergeDeep, DEEP_MB } from './deep-data.js';
+
+/** localStorage: 'on' once the reader asked for chapter search; it then loads on its own. */
+export const DEEP_KEY = 'search.deep';
 import { openDrawer, setExcerpt } from './drawer.js';
 
 /** The query in a hash like '#q=a%20b'. Bad percent-encoding gives the raw text. */
@@ -19,6 +24,7 @@ async function start() {
   const $ = (id) => document.getElementById(id);
   const input = $('q'), clearBtn = $('clear'), form = $('search-form'), status = $('status'), pills = $('filters');
   const words = $('words'), ideasLabel = $('ideas-label'), ideas = $('ideas');
+  const deepCard = $('deep-card'), chaptersLabel = $('chapters-label');
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let list = null; // books.json; null until it loads (a search tries again)
@@ -33,6 +39,10 @@ async function start() {
   let openDoc = null; // { id, n }: the book and the place in it of the doc in the drawer
   let reveal = false;
   let timer;
+  // Chapter search: 'off' (not asked for), 'loading', 'ready', 'failed'. deep: the ctx of searchAllDeep.
+  let deep = null, deepState = 'off', deepNote = '', cardShown = false;
+  const deepWanted = () => { try { return localStorage.getItem(DEEP_KEY) === 'on'; } catch { return false; } };
+  const wantDeep = () => { try { localStorage.setItem(DEEP_KEY, 'on'); } catch { /* private mode: this visit only */ } };
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -90,6 +100,29 @@ async function start() {
     });
   };
 
+  const drawCard = () => {
+    deepCard.hidden = !cardShown;
+    if (!cardShown) { deepCard.replaceChildren(); return; }
+    if (deepState === 'loading') { deepCard.replaceChildren(el('p', 'muted small', deepNote)); return; }
+    const failed = deepState === 'failed';
+    const btn = el('button', 'pill', failed ? 'Try again' : 'Download');
+    btn.type = 'button';
+    btn.addEventListener('click', () => { wantDeep(); loadDeep(); });
+    // The Library keeps no offline copy: the browser may keep the download in its cache, or fetch it again.
+    deepCard.replaceChildren(el('p', 'small', failed ? 'Search by meaning could not load. Showing word matches.'
+      : `Search by meaning finds the closest chapters. It downloads about ${DEEP_MB} MB, and runs on your device.`), btn);
+  };
+  const loadDeep = () => {
+    if (!data || deepState === 'loading' || deepState === 'ready') return;
+    deepState = 'loading';
+    deepNote = 'Downloading search by meaning…';
+    const mb = (n) => Math.round(n / 1e6);
+    loadDeepSearch(data, { onBytes: (n, total) => { deepNote = `Downloading search by meaning: ${mb(n)} of ${mb(total)} MB`; drawCard(); } })
+      .then((ctx) => { deep = ctx; deepState = 'ready'; run({ again: false }); })
+      .catch(() => { deepState = 'failed'; run({ again: false }); });
+    drawCard();
+  };
+
   const load = () => (loading ||= (async () => {
     if (!list) await getList();
     const [m, b] = await Promise.all([model || loadModel(), loadBooks(list)]);
@@ -103,6 +136,8 @@ async function start() {
       retrying = null;
       if (b.missing.length >= data.missing.length) return;
       data = b;
+      // The offsets of the books moved: merge the chapter vectors again (a book loaded now has none: All stays on words).
+      if (deep) deep.merged = mergeDeep(data.index, data.books, deep.deeps);
       run({ again: false });
     }).catch(() => { retrying = null; }); // a failed retry may run again on the next search
   };
@@ -125,7 +160,9 @@ async function start() {
     let scroll = reveal;
     reveal = false;
     words.replaceChildren(); ideas.replaceChildren();
-    ideas.hidden = ideasLabel.hidden = true;
+    ideas.hidden = ideasLabel.hidden = chaptersLabel.hidden = true;
+    cardShown = false;
+    drawCard();
     if (!q) { status.textContent = ''; return; }
     let loaded = false;
     if (!data) {
@@ -138,6 +175,29 @@ async function start() {
         return;
       }
       if (gen !== runs) return; // the reader typed on: a newer run owns the page
+    }
+    const book = filter === 'all' ? null : filter;
+    let found = null;
+    if (deep) {
+      try { found = await searchAllDeep(model, q, data.index, data.books, deep, { book }); } catch { deep = null; deepState = 'failed'; }
+      if (gen !== runs) return; // a newer run owns the page
+    }
+    if (found && found.mode !== 'static') {
+      words.replaceChildren(...found.rows.map(row));
+      if (!found.rows.length) words.replaceChildren(el('li', 'muted', 'Nothing close. Try other words, or fewer.'));
+      chaptersLabel.hidden = !found.rows.length;
+      const parts = [found.mode === 'empty' ? 'No close matches.' : `${found.rows.length} chapter${found.rows.length === 1 ? '' : 's'}`];
+      for (const t of data.missing) parts.push(`${t} could not load; searching the others.`);
+      status.textContent = parts.join(' ');
+      if (scroll && found.rows.length) boxToTop();
+      for (const id of Object.keys(data.books)) fetchExcerpts(id);
+      if (again && !loaded) retry();
+      return;
+    }
+    if (!deep && deepSupported() && routeDeep(q, data.index, { keywords, knowsAWord }, model)) {
+      cardShown = true;
+      if (deepState === 'off' && deepWanted()) loadDeep();
+      drawCard();
     }
     const shown = filter === 'all'
       ? searchAll(model, q, data.index, Object.keys(data.books))

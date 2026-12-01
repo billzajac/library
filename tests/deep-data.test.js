@@ -1,0 +1,69 @@
+// The Library's chapter search (site/search/deep-data.js): merging the books' vectors, and when "All" or a pill
+// uses chapter search or stays on word search.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { loadModel, loadIndex, bytesHash } from '../site/search/core.js';
+import { mergeBooks } from '../site/search/data.js';
+import { mergeDeep, searchAllDeep } from '../site/search/deep-data.js';
+import { DEEP_DIM, toInt8 } from '../site/search/deep.js';
+
+const dir = new URL('../site/model/', import.meta.url);
+const bin = readFileSync(new URL('potion-r29k-256-q4.bin', dir));
+const model = loadModel(JSON.parse(readFileSync(new URL('potion-r29k-256-q4.json', dir), 'utf8')), bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
+
+// Two books of two chapters, one doc each. Doc vectors lie at an angle in the first two dimensions.
+const unit = (a) => { const v = new Float32Array(DEEP_DIM); v[0] = Math.cos(a); v[1] = Math.sin(a); return v; };
+function book(id, angles) {
+  const vecs = new Int8Array(angles.length * model.dim);
+  const ix = { model: 'potion-r29k-256-q4', dim: model.dim, count: angles.length, vecsHash: bytesHash(vecs.buffer),
+    docs: angles.map((_, i) => ({ type: 'passage', key: i + 1, title: `${id} ${i + 1}` })), text: angles.map(() => 'a quiet river') };
+  const deepVecs = new Int8Array(angles.length * DEEP_DIM);
+  angles.forEach((a, i) => deepVecs.set(toInt8(unit(a)), i * DEEP_DIM));
+  return { part: { book: { id, title: id }, ix, vecs: vecs.buffer, lib: { v: 1, vecsHash: ix.vecsHash, docs: ix.docs.map(() => ({})) }, idx: loadIndex(ix, vecs.buffer) },
+    deep: { vecs: deepVecs, units: angles.map((_, i) => i + 1), cutoff: 0.99 } };
+}
+const a = book('tao', [0.1, 1.2]), b = book('yijing', [0, 1.4]);
+const { index, books } = mergeBooks([a.part, b.part]);
+const q = 'how can I find peace when life is hard?';
+const ctx = (deeps) => ({ encode: async () => unit(0), direction: unit(0), deeps, merged: mergeDeep(index, books, deeps) });
+
+test('mergeDeep puts each book\'s vectors at its offset; a book without vectors has no chapters', () => {
+  const m = mergeDeep(index, books, { yijing: b.deep });
+  assert.deepEqual(m.ids, ['yijing']);
+  assert.deepEqual(m.units, [0, 0, 1, 2]);
+  assert.deepEqual([...m.vecs.subarray(2 * DEEP_DIM, 2 * DEEP_DIM + 2)], [...b.deep.vecs.subarray(0, 2)]);
+});
+
+test('All uses chapter search only when every book has vectors; else word search for all', async () => {
+  const both = await searchAllDeep(model, q, index, books, ctx({ tao: a.deep, yijing: b.deep }));
+  assert.equal(both.mode, 'deep');
+  assert.deepEqual(both.rows.map(([d]) => index.docs[d].title), ['yijing 1', 'tao 1', 'tao 2', 'yijing 2']);
+  assert.ok(both.rows.every(([, , e]) => e === 'chapter'));
+  const one = await searchAllDeep(model, q, index, books, ctx({ yijing: b.deep }));
+  assert.equal(one.mode, 'static');
+  const none = await searchAllDeep(model, q, index, books, null);
+  assert.equal(none.mode, 'static');
+});
+
+test('a pill uses chapter search for its own book when that book has vectors', async () => {
+  const pill = await searchAllDeep(model, q, index, books, ctx({ yijing: b.deep }), { book: 'yijing' });
+  assert.equal(pill.mode, 'deep');
+  assert.ok(pill.rows.every(([d]) => index.docs[d].book === 'yijing'));
+  assert.equal((await searchAllDeep(model, q, index, books, ctx({ yijing: b.deep }), { book: 'tao' })).mode, 'static');
+});
+
+test('the off-topic filter empties All: off the answerable side and under every book\'s cut-off', async () => {
+  const off = { ...ctx({ tao: a.deep, yijing: b.deep }), direction: unit(Math.PI) };
+  off.merged.cutoff = { tao: 1.5, yijing: 1.5 };
+  assert.deepEqual(await searchAllDeep(model, q, index, books, off), { mode: 'empty', rows: [] });
+  off.merged.cutoff = { tao: 1.5, yijing: 0.5 };
+  assert.equal((await searchAllDeep(model, q, index, books, off)).mode, 'empty', 'All takes the highest cut-off');
+});
+
+test('a quote of a text, one word, or no static model stays on word search', async () => {
+  const c = ctx({ tao: a.deep, yijing: b.deep });
+  assert.equal((await searchAllDeep(model, 'a quiet river', index, books, c)).mode, 'static');
+  assert.equal((await searchAllDeep(model, 'river', index, books, c)).mode, 'static');
+  assert.equal((await searchAllDeep(null, q, index, books, c)).mode, 'static');
+});

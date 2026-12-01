@@ -2,7 +2,12 @@
 // Search eval: runs the golden queries (eval/golden/<book>.json) and prints scores per run and kind.
 // Runs: each book with its own search code (what its page shows), the same without the meaning model
 // (words only: what the vectors add), and the Library page ("All") over both books with the Library's code.
-//   node scripts/eval-search.mjs [--yijing repo] [--tao repo] [--verbose] [--json] [--check | --update]
+//   node scripts/eval-search.mjs [--yijing repo] [--tao repo] [--verbose] [--json] [--static] [--check | --update]
+// Chapter search: a book run calls the book's own searchDeep() with its chapter vectors and model (as a reader
+// sees it after tapping Download); a Library run calls searchAllDeep(). --static: word and static-meaning search
+// only (as a reader sees it before the download). The report also prints the four orders without the download,
+// the fresh phrasings (eval/probes-fresh.json), and the off-topic controls; --check fails when an unrelated
+// question shows results or a held-out answerable control shows none on a surface.
 // --check: exit 1 on a baseline regression or a failed required chapter order.
 // --update: write the baseline only if required chapter orders pass. Exit 2: bad book data or golden file.
 // Not part of npm test: the books live in the sibling repos (../book-of-changes, ../tao-of-power).
@@ -11,6 +16,8 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadModel, loadIndex, MODEL } from '../site/search/core.js';
 import { mergeBooks, checkBook, searchAll } from '../site/search/data.js';
+import { searchAllDeep } from '../site/search/deep-data.js';
+import { libraryEncoder, libraryDeep } from './eval/deep-node.mjs';
 import { unitRanking, scoreCase, summarize, validateGolden, compareBaseline } from './eval/metrics.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,6 +27,9 @@ const BOOKS = {
   yijing: { repo: '../book-of-changes', units: 64, code: ['app/js/core/search.js', 'app/js/core/search-view.js'] },
   tao: { repo: '../tao-of-power', units: 81, code: ['app/js/search-core.js'] },
 };
+// The module of each book that loads its chapter search from disk (deepFromDisk), the first that exists.
+const DEEP_LOADERS = ['scripts/core/deep-index.mjs', 'scripts/deep-index.mjs', 'scripts/lib/deep-index.mjs'];
+const STATIC = process.argv.includes('--static');
 const FILES = ['index.json', 'vecs.bin', 'library.json'];
 
 const args = process.argv.slice(2);
@@ -51,10 +61,18 @@ for (const book of list) {
   const own = Object.assign({}, ...(await Promise.all(cfg.code.map((x) => import(pathToFileURL(`${repo}/${x}`).href)))));
   if (own.MODEL !== MODEL) fail(`${book.title}: its search code uses ${own.MODEL}; the Library uses ${MODEL}.`);
   const ownModel = own.loadModel(json(`${ROOT}/site/model/${MODEL}.json`), buf(`${ROOT}/site/model/${MODEL}.bin`));
-  parts.push({ book, ix, vecs, lib, cfg, own, ownModel, ownIdx: own.loadIndex(ix, vecs) });
+  // The book's own chapter search, when it has one (its searchDeep, its vectors, its model files).
+  let ds = null;
+  const loader = DEEP_LOADERS.map((x) => `${repo}/${x}`).find((x) => existsSync(x));
+  if (!STATIC && own.searchDeep && loader) {
+    const { deepFromDisk } = await import(pathToFileURL(loader).href);
+    try { ds = await deepFromDisk(`${repo}/app`); } catch (e) { fail(`${book.title}: chapter search did not load (${e.message}). Run npm run build in ${repo}, or pass --static.`); }
+  } // else its runs use word search: the "Chapter search answered" line shows 0
+  parts.push({ book, ix, vecs, lib, cfg, own, ownModel, ownIdx: own.loadIndex(ix, vecs), ds, dir });
 }
 const merged = mergeBooks(parts.map(({ book, ix, vecs, lib }) => ({ book, ix, vecs, lib })));
 const bookIds = Object.keys(merged.books);
+const libCtx = STATIC || !parts.some((p) => p.ds) ? null : libraryDeep(await libraryEncoder(ROOT), merged.index, merged.books, parts, Object.fromEntries(parts.map((p) => [p.book.id, p.dir])));
 
 let errors = 0;
 const golden = {};
@@ -65,26 +83,34 @@ for (const { book, cfg } of parts) {
 if (errors) process.exit(2);
 
 const runs = [];
-for (const { book, own, ownModel, ownIdx } of parts) {
+// Each search resolves to { mode, rows }: 'deep' (chapter search), 'empty' (off-topic), or 'static'.
+const bookSearch = ({ own, ownModel, ownIdx, ds }) => async (q) => (ds && own.searchDeep
+  ? own.searchDeep(ownModel, q, ownIdx, ds) : { mode: 'static', rows: own.searchResults(ownModel, q, ownIdx) });
+const allSearch = async (q) => (libCtx ? searchAllDeep(model, q, merged.index, merged.books, libCtx)
+  : { mode: 'static', rows: searchAll(model, q, merged.index, bookIds) });
+for (const p of parts) {
+  const { book, own, ownIdx } = p;
   const cases = golden[book.id];
-  runs.push({ run: book.id, cases, search: (q) => own.searchResults(ownModel, q, ownIdx), docs: ownIdx.docs });
-  runs.push({ run: `${book.id}:words`, cases, search: (q) => own.searchResults(null, q, ownIdx), docs: ownIdx.docs, extra: true });
-  runs.push({ run: `library/${book.id}`, cases, search: (q) => searchAll(model, q, merged.index, bookIds),
-    docs: merged.index.docs, book: book.id });
+  runs.push({ run: book.id, cases, search: bookSearch(p), docs: ownIdx.docs });
+  runs.push({ run: `${book.id}:words`, cases, search: async (q) => ({ mode: 'static', rows: own.searchResults(null, q, ownIdx) }), docs: ownIdx.docs, extra: true });
+  runs.push({ run: `library/${book.id}`, cases, search: allSearch, docs: merged.index.docs, book: book.id });
 }
 
 const report = {};
 const failures = [];
 const contrasts = [];
+const modes = {};
 for (const r of runs) {
-  const scored = r.cases.map((c) => {
-    const results = r.search(c.q);
+  const scored = [];
+  for (const c of r.cases) {
+    const { mode, rows: results } = await r.search(c.q);
+    if (c.kind === 'concept') (modes[r.run] ??= {})[mode] = (modes[r.run]?.[mode] || 0) + 1;
     const units = unitRanking(results, r.docs, { tagged: Boolean(r.book) });
     const s = scoreCase(c, units, results.length, r.book);
     if (s.order && !r.extra) contrasts.push({ run: r.run, c, order: s.order });
     if (!s.pass && !r.extra) failures.push({ run: r.run, c, units: units.slice(0, 5), shown: results.length });
-    return { c, s };
-  });
+    scored.push({ c, s });
+  }
   const answerable = scored.filter(({ c }) => c.kind !== 'none');
   const groups = { all: answerable, ...Object.groupBy(scored, ({ c }) => c.kind) };
   report[r.run] = Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, summarize(v.map(({ s }) => s))]));
@@ -120,6 +146,59 @@ if (contrasts.length && (!flag('--json') || flag('--check') || flag('--update'))
   }
 }
 
+// Beyond the baseline (not in the report, so the baseline check reads the same runs as before).
+const print = flag('--json') ? console.error : console.log;
+let controlFail = 0;
+if (!STATIC && (!flag('--json') || flag('--check'))) {
+  print('Chapter search answered (concept queries): ' + Object.entries(modes).filter(([r]) => !r.endsWith(':words'))
+    .map(([r, m]) => `${r} ${m.deep || 0}/${Object.values(m).reduce((a, b) => a + b, 0)}`).join(', '));
+  // The four orders as a reader sees them before the download (word and static-meaning search).
+  print('Required chapter order without the download (reported, not gated):');
+  for (const p of parts) {
+    for (const c of golden[p.book.id].filter((x) => x.aheadOf !== undefined)) {
+      for (const [run, rows, docs, book] of [[p.book.id, p.own.searchResults(p.ownModel, c.q, p.ownIdx), p.ownIdx.docs], [`library/${p.book.id}`, searchAll(model, c.q, merged.index, bookIds), merged.index.docs, p.book.id]]) {
+        const o = scoreCase(c, unitRanking(rows, docs, { tagged: Boolean(book) }), rows.length, book).order;
+        print(`  ${o.pass ? 'PASS' : 'FAIL'} ${run} ${JSON.stringify(c.q)}: target ${c.expect[0]} = ${o.targetRank ?? 'absent'}, rival ${c.aheadOf} = ${o.rivalRank ?? 'absent'}`);
+      }
+    }
+  }
+  // Fresh phrasings, written and frozen before any run (reported, not gated).
+  const freshPath = `${ROOT}/eval/probes-fresh.json`;
+  const yj = parts.find((p) => p.book.id === 'yijing');
+  if (existsSync(freshPath) && yj) {
+    const fresh = json(freshPath);
+    print('Fresh phrasings (eval/probes-fresh.json), place of the intended hexagram and its rival:');
+    let ok = { book: 0, library: 0 };
+    for (const [q, want] of fresh.pairs) {
+      const c = { q, kind: 'concept', expect: [want], aheadOf: want === 35 ? 36 : 35 };
+      const out = [];
+      for (const [k, search, docs, book] of [['book', bookSearch(yj), yj.ownIdx.docs], ['library', allSearch, merged.index.docs, 'yijing']]) {
+        const { mode, rows } = await search(q);
+        const o = scoreCase(c, unitRanking(rows, docs, { tagged: Boolean(book) }), rows.length, book).order;
+        ok[k] += o.pass;
+        out.push(`${k} ${o.targetRank ?? 'absent'}/${o.rivalRank ?? 'absent'} (${mode})`);
+      }
+      print(`  ${JSON.stringify(q)} -> ${want}: ${out.join(', ')}`);
+    }
+    print(`  in order: book ${ok.book}/${fresh.pairs.length}, library ${ok.library}/${fresh.pairs.length}`);
+    // Off-topic controls (gated): the unrelated questions show nothing, and the held-out answerable controls of the
+    // experiment show something, on each reader surface.
+    const held = json(`${ROOT}/eval/experiments/chapter-ranking/abstention-controls.json`);
+    const answerable = ['ordinary', 'overlap', 'final'].flatMap((k) => held[k].answer);
+    const surfaces = [...parts.map((p) => [p.book.id, bookSearch(p)]), ['library', allSearch]];
+    print(`Off-topic controls: ${fresh.unrelated.length} unrelated questions (the password reset and ${fresh.unrelated.length - 1} more) and ${answerable.length} held-out answerable ones:`);
+    for (const [name, search] of surfaces) {
+      const shownUnrelated = [];
+      for (const q of fresh.unrelated) { const { rows } = await search(q); if (rows.length) shownUnrelated.push(`${JSON.stringify(q)} (${rows.length})`); }
+      let kept = 0;
+      for (const q of answerable) kept += (await search(q)).rows.length > 0;
+      const pass = !shownUnrelated.length && kept === answerable.length;
+      if (!pass) controlFail++;
+      print(`  ${pass ? 'PASS' : 'FAIL'} ${name}: unrelated with results ${shownUnrelated.length}/${fresh.unrelated.length}${shownUnrelated.length ? ` ${shownUnrelated.join(', ')}` : ''}; answerable with results ${kept}/${answerable.length}`);
+    }
+  }
+}
+
 const basePath = `${ROOT}/eval/baseline.json`;
 if (flag('--check')) {
   if (!existsSync(basePath)) fail('No eval/baseline.json: run with --update first.');
@@ -128,6 +207,10 @@ if (flag('--check')) {
     console.error(`Scores fell under the baseline:\n  ${drops.join('\n  ')}`);
     process.exitCode = 1;
   } else console.error('No score fell under the baseline.');
+}
+if (flag('--check') && controlFail) {
+  console.error('Off-topic controls failed.');
+  process.exitCode = 1;
 }
 if ((flag('--check') || flag('--update')) && contrasts.some(({ order }) => !order.pass)) {
   fail('Required chapter order failed.', 1);

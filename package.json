@@ -1,13 +1,19 @@
 {
   "name": "library",
   "private": true,
-  "engines": { "node": ">=21" },
+  "engines": {
+    "node": ">=21"
+  },
   "type": "module",
   "description": "library.tensor.group: the index of the texts and how the apps are built.",
   "scripts": {
     "serve": "npx wrangler dev",
-    "deploy": "npx wrangler deploy",
+    "deploy": "npm run build && npx wrangler deploy",
     "test": "node --test \"tests/**/*.test.js\"",
-    "eval": "node scripts/eval-search.mjs"
+    "eval": "node scripts/eval-search.mjs",
+    "build": "node scripts/vendor-bge.mjs"
+  },
+  "devDependencies": {
+    "onnxruntime-web": "1.23.2"
   }
 }

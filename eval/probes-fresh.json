@@ -1,0 +1,25 @@
+{
+  "note": "Fresh phrasings written 2026-11-30 before any run, frozen. Not in golden, probes.json, or abstention-controls.json. Reported by the eval, not gated. Each pair: [query, intended hexagram]; the rival is the other of 35 and 36.",
+  "pairs": [
+    ["my manager takes credit and I stay quiet to keep my job", 36],
+    ["lying low until a dangerous leader is gone", 36],
+    ["protecting my inner light while things are dark", 36],
+    ["pretending to be less capable to stay safe", 36],
+    ["under a cruel ruler, keep your wisdom hidden", 36],
+    ["I am finally being welcomed and promoted", 35],
+    ["my work is starting to get recognition", 35],
+    ["rising in favor with the people above me", 35],
+    ["stepping forward so my good qualities can shine", 35],
+    ["how do I advance when the leader trusts me?", 35]
+  ],
+  "unrelated": [
+    "how do I reset my email password?",
+    "what time does the pharmacy close on sunday",
+    "best way to unclog a kitchen sink",
+    "convert 30 celsius to fahrenheit",
+    "how much air should my bike tires have",
+    "recipe for banana bread without eggs",
+    "why is my wifi slow at night",
+    "how to renew a passport online"
+  ]
+}

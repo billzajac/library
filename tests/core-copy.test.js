@@ -44,3 +44,11 @@ test('core.js: the ranking of search-view.js is the same', (t) => {
   assert.ok(latin, 'core.js has latin()');
   assert.ok(view.includes(latin), 'latin() is the same');
 });
+
+test('deep.js is a byte-identical copy of book-of-changes app/js/core/deep.js', (t) => {
+  // Before the books merge, the reference can sit in the worktree ../book-of-changes-bge.
+  const src = ['../../book-of-changes-bge/app/js/core/deep.js', '../../book-of-changes/app/js/core/deep.js']
+    .map((p) => new URL(p, import.meta.url)).find((u) => existsSync(u));
+  if (!src) return t.skip('../book-of-changes has no deep.js here');
+  assert.equal(readFileSync(new URL('../site/search/deep.js', import.meta.url), 'utf8'), readFileSync(src, 'utf8'));
+});

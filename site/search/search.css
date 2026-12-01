@@ -13,6 +13,11 @@
 .search-status { min-height: 1.2em; font-size: .95rem; margin: 0; }
 .results-label { margin: 0 0 .3rem; font: inherit; font-size: .9rem; font-weight: 400; color: var(--ink-3); letter-spacing: .04em; }
 .results-label[hidden], .results[hidden] { display: none; }
+/* The offer of chapter search (page.js): under a question it can answer, until the reader taps Download. */
+.deep-card { margin: .2rem 0 .8rem; padding: .6rem .75rem; border: 1px solid var(--rule); border-radius: 8px; }
+.deep-card[hidden] { display: none; }
+.deep-card p { margin: 0 0 .45rem; }
+.deep-card p:last-child { margin-bottom: 0; }
 .results { list-style: none; padding: 0; margin: 0 0 1.5rem; }
 .result { border-bottom: 1px solid var(--rule); padding: .35rem 0; }
 .r-main { display: grid; gap: .1rem; width: 100%; appearance: none; border: 0; background: none; padding: .45rem 0; text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: 44px; }
