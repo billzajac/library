@@ -51,6 +51,6 @@
 - CLI: `node scripts/eval-search.mjs [--yijing dir] [--tao dir] [--json] [--check] [--update] [--verbose]`.
 
 - [ ] Write about 30 cases per book (concept, literal, zh, none) from the chapter titles and texts.
-- [ ] Implement the runner: per book and merged (`library`) runs, table by book and kind, failed cases with the top 5 units got, exit 1 on a failed `--check` or a golden validation error.
+- [ ] Implement the runner: per book and merged (`library`) runs, table by book and kind, failed cases with the top 5 units got, exit 1 on a failed `--check`, exit 2 on bad book data or a golden validation error. (Changed after review: the book runs load each book's own search code; see the spec.)
 - [ ] Run it; read every failure. A failure that shows a wrong golden label gets a fixed label; a failure that shows weak search stays.
 - [ ] `--update` to write the baseline; `--check` passes. Commit.

@@ -42,17 +42,22 @@ translation shows its effect on search.
   `expect` lists hexagram or passage numbers; the first is the best answer. `kind: "none"` expects no result.
 - **Unit of a doc:** from its `key`: a number is the unit; an array gives its first item; anything else (a
   translator, a story, art) has no unit. Unit 0 is no unit.
-- **Runner:** `scripts/eval-search.mjs` (`npm run eval`). It loads the model from `site/model/`, each book's
-  index from `../book-of-changes/app/data/search` and `../tao-of-power/app/data/search` (override with
-  `--yijing <dir>` and `--tao <dir>`), runs `searchResults` per book and on the merged index, and turns the
-  shown results into a ranked list of units (first appearance).
-- **Metrics per book and per kind:** hit@1, hit@3, hit@10 (any unit in `expect`: it lists the good answers, best first), recall@10 (share of
-  `expect` found), MRR, and the share of `none` queries that show nothing. The merged run counts a hit only
-  in the right book.
-- **Output:** a table, then each failed query with the units it got. `--json` writes the scores.
-- **Baseline:** `eval/baseline.json`. `npm run eval -- --check` fails when a score falls more than 0.02 under
-  the baseline. `--update` writes the baseline. The check stays out of `npm test`, because CI does not have the
-  sibling repos.
+- **Runner:** `scripts/eval-search.mjs` (`npm run eval`). It loads each book from its sibling repo
+  (`../book-of-changes`, `../tao-of-power`; override with `--yijing <repo>` and `--tao <repo>`): the data in
+  `app/data/search/` and the book's own search code, so the book run measures what that book's page shows.
+  Runs per book: `<book>` (its own code), `<book>:words` (no meaning model: what the vectors add), and
+  `library/<book>` (`searchAll` over the merged index, books in the order of `site/search/books.json`).
+- **Ranking of units:** the shown results become distinct units in display order. In the Library run a unit
+  is `book:unit`, so the other book's results keep their places and never count as hits.
+- **Metrics per run and kind:** hit@1, hit@3, hit@10 (any unit in `expect` counts: it lists the good answers,
+  best first for the reader), recall@10 (share of `expect` in the first 10), MRR (over the whole list), and
+  for `none` cases only `empty` (share that show nothing). `all` holds the answerable cases only.
+- **Output:** a table, then each query that misses the top 3. `--json` prints the scores only on stdout;
+  messages go to stderr.
+- **Baseline:** `eval/baseline.json`. `npm run eval -- --check` exits 1 when a score falls more than 0.02 under
+  the baseline, when a run, kind, or score is missing on either side, or when a case count changes. `--update`
+  writes the baseline; the two flags cannot go together. Exit 2: bad book data or a bad golden file. The check
+  stays out of `npm test`, because CI does not have the sibling repos; `npm test` validates the golden files.
 
 ## Left to the builder
 

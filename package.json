@@ -1,6 +1,7 @@
 {
   "name": "library",
   "private": true,
+  "engines": { "node": ">=21" },
   "type": "module",
   "description": "library.tensor.group: the index of the texts and how the apps are built.",
   "scripts": {
