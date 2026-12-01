@@ -87,6 +87,10 @@ The ship rule:
    the 4 orders, no drop past 2 points in any of the six runs, and the off-topic gate on all five surfaces.
 4. No probe changes after the commit. The file is spent after the second run, pass or fail.
 
+Run 1, on main (book-of-changes `5a4f001`, tao-of-power `50764fd`), 2026-12-01: book hit@3 17/48 (Yi Jing
+16/44, Tao 1/4), Library hit@3 12/48 (Yi Jing 11/44, Tao 1/4). 47 of 48 went to chapter search on each surface;
+1 showed nothing (the off-topic filter).
+
 The golden check (with no `--probes-fresh-3`) comes first. It checks that the code is right: the book pages
 must give the raw hub's golden scores. It is not part of the ship rule.
 
