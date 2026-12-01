@@ -4,3 +4,5 @@ node_modules/
 # Chapter search: made by scripts/vendor-bge.mjs (npm run build); manifest.json and vocab.json are committed.
 site/model/bge/model.*.bin
 site/ort/
+# Written by npm run deploy: the commit in the footer (site/build-stamp.js).
+site/build.json

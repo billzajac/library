@@ -17,6 +17,7 @@ This folder is not deployed. Only `site/` goes to library.tensor.group.
 - The list of texts to come is in `~/code/book-of-changes/docs/TODO.md`.
 - Each app links back to the Library in its footer: "One book in the Tensor Group Library." goes on the line above the copyright (`app/index.html`). Do the same in a new app.
 - Trail: `app/js/core/trail.js` in book-of-changes is copied byte for byte to the Tao app (`app/js/trail.js`) and here (`site/trail.js`; glue in `site/trail-page.js`, loaded by `share.js`). Change it in book-of-changes and copy it; the drift tests fail until you do.
+- Build in the footer: `build-stamp.js` (book-of-changes core, copied byte for byte) reads `/build.json`. The apps' CI writes it; here `npm run deploy` runs `scripts/build-stamp.mjs`, which writes no stamp when `site/` has changes not committed.
 - Deploys: a push to `main` deploys the Tao and Book of Changes apps (GitHub Actions, `.github/workflows/deploy.yml`). The Library has no workflow, so run `npm run deploy` here.
 
 ## Translation and content

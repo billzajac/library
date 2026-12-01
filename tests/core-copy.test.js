@@ -60,3 +60,9 @@ test('trail.js is a byte-identical copy of book-of-changes app/js/core/trail.js'
   if (!source) return t.skip('book-of-changes trail.js is not here');
   assert.ok(readFileSync(new URL('../site/trail.js', import.meta.url)).equals(readFileSync(source)), `site/trail.js differs from ${source.pathname}`);
 });
+
+test('build-stamp.js: byte-identical to book-of-changes app/js/core/build-stamp.js', (t) => {
+  const source = new URL('../../book-of-changes/app/js/core/build-stamp.js', import.meta.url);
+  if (!existsSync(source)) return t.skip('book-of-changes build-stamp.js is not here');
+  assert.ok(readFileSync(new URL('../site/build-stamp.js', import.meta.url)).equals(readFileSync(source)), 'site/build-stamp.js differs from book-of-changes');
+});

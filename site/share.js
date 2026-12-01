@@ -1,6 +1,8 @@
 // The Library's Share button (top right of each page). The menu itself is share-menu.js, shared with the apps.
 import { mountShareMenu } from '/share-menu.js';
 import '/trail-page.js'; // taps blink; Back brings the reader to the link they left by
+import { showBuild } from '/build-stamp.js';
+showBuild(); // the commit in the footer
 
 const a = (href, text) => Object.assign(document.createElement('a'), { href, textContent: text });
 const after = () => {
