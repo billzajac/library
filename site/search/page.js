@@ -186,7 +186,7 @@ async function start() {
   const run = async ({ again = true } = {}) => {
     const gen = ++runs;
     const q = input.value.trim();
-    history.replaceState(null, '', hashFor(q) || location.pathname);
+    history.replaceState(history.state, '', hashFor(q) || location.pathname); // keeps the trail (trail.js)
     clearBtn.hidden = !input.value;
     // Scroll only when the results show at once. A first search awaits the 7 MB load below; scrolling seconds
     // later would move a page the reader is already reading, so it does not scroll (as in the books).

@@ -1,5 +1,6 @@
 // The result drawer: a bottom sheet on a phone, a panel at the right on a wide screen. (CSS decides which.)
 // drawerContent() is pure and tested; openDrawer() builds the DOM from it with textContent only.
+import { blink } from '../trail.js';
 
 /**
  * What the drawer shows for a doc of a book; excerpt is the long text, or null. loading is false when the
@@ -43,7 +44,7 @@ export function closeDrawer() {
   scrim.remove();
   document.querySelector('main')?.removeAttribute('inert');
   document.documentElement.classList.remove('drawer-open');
-  if (opener?.isConnected) opener.focus({ preventScroll: true });
+  if (opener?.isConnected) { opener.focus({ preventScroll: true }); blink(opener); } // the row the reader came from
   onClose?.();
 }
 

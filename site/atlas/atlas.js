@@ -1,5 +1,6 @@
 // The Atlas: map, time ribbon, layers, characters, readers, echoes, art. Data: data/atlas.json, built from the two
 // apps by scripts/build-atlas.mjs. Text goes into the page through textContent only.
+import { takeTap, blink, focusQuiet } from '/trail.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -405,7 +406,13 @@ function lookView() {
     if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
   });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
-  return { open(a, among) { list = among?.length ? among : [a]; i = Math.max(0, list.indexOf(a)); show(); if (!dlg.open) dlg.showModal(); } };
+  // The picture that opened the viewer has focus and blinks when it closes (trail.js), even after Next.
+  let opener = null;
+  dlg.addEventListener('close', () => { if (opener?.isConnected) { focusQuiet(opener); blink(opener); } opener = null; });
+  return { open(a, among) {
+    if (!dlg.open) opener = takeTap()?.el || document.activeElement;
+    list = among?.length ? among : [a]; i = Math.max(0, list.indexOf(a)); show(); if (!dlg.open) dlg.showModal();
+  } };
 }
 function galleryView(d, look) {
   const g = document.getElementById('gallery');

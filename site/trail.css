@@ -1,0 +1,8 @@
+/* Trail (trail.js): the thing tapped blinks, and blinks again when the reader comes back to it. */
+.trail-blink { animation: trail-blink .7s ease 1; border-radius: 3px; }
+@keyframes trail-blink {
+  0%, 50%, 100% { background-color: transparent; outline: 2px solid transparent; }
+  25%, 75% { background-color: color-mix(in srgb, var(--seal) 14%, transparent); outline: 2px solid var(--seal); outline-offset: 1px; }
+}
+.trail-mark { background-color: color-mix(in srgb, var(--seal) 14%, transparent); outline: 2px solid var(--seal); outline-offset: 1px; border-radius: 3px; }
+@media (forced-colors: active) { .trail-blink, .trail-mark { outline: 2px solid Highlight; } }
