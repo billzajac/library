@@ -90,7 +90,7 @@ Five review rounds settled on these rules. Start a new app with them. Do not inv
 - After a removal elsewhere, an editor with typed text stays on screen. A save never closes an editor it does not own.
 - Drafts: the last writer wins. A save clears a draft only if the draft still holds the saved text.
 - Only `GET /api/session` refreshes the session cookie. A 401 sets no cookie.
-- After an update, only the tab that tapped Refresh reloads.
+- Each book checks for an update on open or reload. A ready edition opens automatically. An active reading or journal entry stays in place until the next open or reload.
 - The accepted gap: a late answer from another tab can sign a tab out. No text is lost; the reader signs in again.
 
 ## Open items (2026-11-27)
