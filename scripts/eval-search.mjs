@@ -160,6 +160,11 @@ let controlFail = 0;
 if (!STATIC && (!flag('--json') || flag('--check'))) {
   print('Chapter search answered (concept queries): ' + Object.entries(modes).filter(([r]) => !r.endsWith(':words'))
     .map(([r, m]) => `${r} ${m.deep || 0}/${Object.values(m).reduce((a, b) => a + b, 0)}`).join(', '));
+  // Hub scores (deep.js chapterRank): each book page uses its own; "All" uses none when one book has none.
+  const hubOn = parts.filter((p) => p.ds?.deep?.hub).map((p) => p.book.id);
+  const hubMixed = hubOn.length > 0 && hubOn.length < parts.filter((p) => p.ds).length;
+  print(`Hub scores: ${parts.filter((p) => p.ds).map((p) => `${p.book.id} ${p.ds.deep.hub ? 'on' : 'off'}`).join(', ')}${libCtx ? `; Library All ${bookIds.every((id) => libCtx.merged.hub?.[id]) ? 'on' : 'off'}` : ''}`);
+  if (hubMixed) { print('  Only some books have hub scores: Library All ranks with none. Run npm run build in each book.'); controlFail++; }
   // The four orders as a reader sees them before the download (word and static-meaning search).
   print('Required chapter order without the download (reported, not gated):');
   for (const p of parts) {
@@ -191,6 +196,29 @@ if (!STATIC && (!flag('--json') || flag('--check'))) {
       print(`  ${JSON.stringify(q)} -> ${want}: ${out.join(', ')}`);
     }
     print(`  in order: book ${ok.book}/${fresh.pairs.length}, library ${ok.library}/${fresh.pairs.length}`);
+  }
+  // Fresh phrasings for the losses (eval/probes-fresh-2.json): written and frozen before the hub change; reported.
+  const fresh2Path = `${ROOT}/eval/probes-fresh-2.json`;
+  if (existsSync(fresh2Path)) {
+    const cases = json(fresh2Path).cases;
+    const hits = { book: 0, library: 0 };
+    const misses = [];
+    for (const [q, id, want] of cases) {
+      const p = parts.find((x) => x.book.id === id);
+      if (!p) continue;
+      const c = { q, kind: 'concept', expect: want };
+      const place = {};
+      for (const [k, search, docs, book] of [['book', bookSearch(p), p.ownIdx.docs], ['library', allSearch, merged.index.docs, id]]) {
+        const { rows } = await search(q);
+        const units = unitRanking(rows, docs, { tagged: Boolean(book) });
+        const s = scoreCase(c, units, rows.length, book);
+        hits[k] += s.hit3;
+        place[k] = s.rr ? Math.round(1 / s.rr) : 'absent';
+      }
+      if (place.book === 'absent' || place.book > 3 || place.library === 'absent' || place.library > 3) misses.push(`${JSON.stringify(q)} -> ${id} ${want.join('|')}: book ${place.book}, library ${place.library}`);
+    }
+    print(`Fresh phrasings for the losses (eval/probes-fresh-2.json), hit@3: book ${hits.book}/${cases.length}, library ${hits.library}/${cases.length}`);
+    if (flag('--verbose')) for (const m of misses) print(`  ${m}`);
   }
   // Off-topic controls (gated): the unrelated questions show nothing, and the held-out answerable controls of the
   // experiment show something, on each reader surface (the books, Library "All", and each Library pill).
