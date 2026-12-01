@@ -34,8 +34,8 @@ export function setExcerpt(text) {
   current.noteEl.hidden = true;
 }
 
-/** Close the open drawer, if any, and return focus to the row that opened it. */
-export function closeDrawer() {
+/** Close the open drawer, if any, and return focus to the row that opened it (not when another replaces it). */
+export function closeDrawer({ replacing = false } = {}) {
   if (!current) return;
   const { root, scrim, opener, onClose, cleanup } = current;
   current = null;
@@ -44,12 +44,12 @@ export function closeDrawer() {
   scrim.remove();
   document.querySelector('main')?.removeAttribute('inert');
   document.documentElement.classList.remove('drawer-open');
-  if (opener?.isConnected) { opener.focus({ preventScroll: true }); blink(opener); } // the row the reader came from
+  if (!replacing && opener?.isConnected) { opener.focus({ preventScroll: true }); blink(opener); } // the row the reader came from
   onClose?.();
 }
 
 export function openDrawer({ doc, book, excerpt = null, loading = true, opener = document.activeElement, onClose }) {
-  if (current) closeDrawer();
+  if (current) closeDrawer({ replacing: true });
   const c = drawerContent(doc, book, excerpt, loading);
   const scrim = el('div', 'drawer-scrim');
   const grab = el('div', 'drawer-grab');
