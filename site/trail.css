@@ -1,8 +1,8 @@
 /* Trail (trail.js): the thing tapped blinks, and blinks again when the reader comes back to it. */
-.trail-blink { animation: trail-blink .7s ease 1; border-radius: 3px; }
-@keyframes trail-blink {
-  0%, 50%, 100% { background-color: transparent; outline: 2px solid transparent; }
-  25%, 75% { background-color: color-mix(in srgb, var(--seal) 14%, transparent); outline: 2px solid var(--seal); outline-offset: 1px; }
+.trail-blink { animation: trail-blink .7s ease 1; }
+@keyframes trail-blink { /* a ring only: the element keeps its own fill and corners */
+  0%, 50%, 100% { box-shadow: 0 0 0 3px transparent; }
+  18%, 70% { box-shadow: 0 0 0 3px var(--seal); }
 }
-.trail-mark { background-color: color-mix(in srgb, var(--seal) 14%, transparent); outline: 2px solid var(--seal); outline-offset: 1px; border-radius: 3px; }
-@media (forced-colors: active) { .trail-blink, .trail-mark { outline: 2px solid Highlight; } }
+.trail-mark { box-shadow: 0 0 0 3px var(--seal); }
+@media (forced-colors: active) { .trail-blink { animation: none; } .trail-blink, .trail-mark { outline: 2px solid Highlight; } }
