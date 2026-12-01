@@ -160,11 +160,6 @@ let controlFail = 0;
 if (!STATIC && (!flag('--json') || flag('--check'))) {
   print('Chapter search answered (concept queries): ' + Object.entries(modes).filter(([r]) => !r.endsWith(':words'))
     .map(([r, m]) => `${r} ${m.deep || 0}/${Object.values(m).reduce((a, b) => a + b, 0)}`).join(', '));
-  // Hub scores (deep.js chapterRank): each book page uses its own; "All" uses none when one book has none.
-  const hubOn = parts.filter((p) => p.ds?.deep?.hub).map((p) => p.book.id);
-  const hubMixed = hubOn.length > 0 && hubOn.length < parts.filter((p) => p.ds).length;
-  print(`Hub scores: ${parts.filter((p) => p.ds).map((p) => `${p.book.id} ${p.ds.deep.hub ? 'on' : 'off'}`).join(', ')}${libCtx ? `; Library All ${bookIds.every((id) => libCtx.merged.hub?.[id]) ? 'on' : 'off'}` : ''}`);
-  if (hubMixed) { print('  Only some books have hub scores: Library All ranks with none. Run npm run build in each book.'); controlFail++; }
   // The four orders as a reader sees them before the download (word and static-meaning search).
   print('Required chapter order without the download (reported, not gated):');
   for (const p of parts) {
@@ -197,7 +192,7 @@ if (!STATIC && (!flag('--json') || flag('--check'))) {
     }
     print(`  in order: book ${ok.book}/${fresh.pairs.length}, library ${ok.library}/${fresh.pairs.length}`);
   }
-  // Fresh phrasings for the losses (eval/probes-fresh-2.json): written and frozen before the hub change; reported.
+  // Fresh phrasings for the losses (eval/probes-fresh-2.json): frozen before the hub test (docs/search-eval.md); reported.
   const fresh2Path = `${ROOT}/eval/probes-fresh-2.json`;
   if (existsSync(fresh2Path)) {
     const cases = json(fresh2Path).cases;
