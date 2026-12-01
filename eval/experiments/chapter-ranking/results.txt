@@ -1,0 +1,27 @@
+hiding my talent in a bad situation [12, 2] [38, 4]
+how can I get my talent noticed? [14, None] [20, None]
+I have to play dumb around the people in charge [None, 2] [None, 6]
+How can the people I work for see what I have to offer? [5, 33] [8, None]
+I conceal my abilities because it feels unsafe to stand out [29, 2] [None, 5]
+I want my strengths to be seen by others [3, 28] [9, None]
+I conceal my strengths around people who could hurt me [10, 18] [32, None]
+I want my abilities to earn recognition [5, 39] [9, None]
+How can I keep what I can do out of sight while things are dangerous? [39, 5] [None, 7]
+How can I help people see what my work is worth? [2, None] [2, None]
+I keep quiet about what I know around an abusive boss [None, 1] [None, 3]
+I would like my boss to recognize my contributions [4, 34] [10, None]
+Keeping my gifts under wraps when it feels unsafe to speak up [12, 16] [21, 26]
+What would let my skills come to light? [2, 13] [2, 19]
+Off-topic control 'how do I reset my email password?' result counts 40 40
+current
+yijing { cases: 33, top3: 20, top1: 16 }
+library/yijing { cases: 33, top3: 16, top1: 10 }
+tao { cases: 29, top3: 22, top1: 14 }
+library/tao { cases: 29, top3: 20, top1: 11 }
+Drops beyond two percentage points: []
+candidate.json
+yijing { cases: 33, top3: 26, top1: 20 }
+library/yijing { cases: 33, top3: 22, top1: 17 }
+tao { cases: 29, top3: 29, top1: 27 }
+library/tao { cases: 29, top3: 29, top1: 21 }
+Drops beyond two percentage points: []

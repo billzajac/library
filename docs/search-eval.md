@@ -78,9 +78,26 @@ Within hexagram 35, the recognition query scored an exercise about doing one's w
 Its second-highest match described the lord whose welcome at court opened the way for his advance.
 
 The trial ran locally against the exports. The candidate model file is 34.0 MB and the current one
-is 3.9 MB, before download compression. Phone performance is unmeasured. The prototype also returned
-40 results on both surfaces for “how do I reset my email password?” A reader needs an empty result
-when the books have no answer.
+is 3.9 MB, before download compression. On those exports the prototype passed all four required
+chapter orders and all six runs met the accepted aggregate baseline. For “how do I reset my email
+password?” the published Yi Jing search returned 13 results and the Library returned 25. The
+prototype returned 40 on each. Adding a filter for off-topic questions brought that count to zero
+on both surfaces and preserved the four chapter orders. Across the Library controls, the filter
+kept all 48 questions about the books and returned an empty list for 37 of 48 unrelated questions,
+including the password question. The recognition query still placed hexagram 35 fourteenth in Yi Jing
+and twentieth in the Library.
+
+In three Safari runs on an iPhone 16 Pro simulator, opening the benchmark and ranking the first
+query took 471–751 ms over loopback. Across 84 warm searches, ranking took 22 ms at the median
+and 28 ms at the 95th percentile. The measurements cover the BGE ranking step through its first
+result array. The reader interface, query routing, fallback search and off-topic filter were
+outside the measurement. The BGE runtime, model, tokenizer and both candidate indexes totaled
+28.76 MB compressed, in addition to the reader’s other assets. The simulator ran on an M4 Pro Mac.
+Physical-phone and cellular timings remain unmeasured. The benchmark used a scratch site with
+WebAssembly compilation enabled in its security policy.
+
+The [experiment instructions](../eval/experiments/chapter-ranking/README.md) reproduce the original
+counts and the separate check against the accepted baseline from pinned Git revisions.
 
 ## The golden files
 

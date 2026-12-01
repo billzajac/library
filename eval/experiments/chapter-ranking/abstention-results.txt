@@ -1,0 +1,26 @@
+Held-out controls labelled for the two-book collection: shown / answerable, empty / unrelated
+yijing ordinary: 20/20 shown, 18/20 empty
+yijing overlap: 16/16 shown, 11/16 empty
+yijing final: 12/12 shown, 8/12 empty
+yijing password reset: 0 results
+library/yijing ordinary: 20/20 shown, 19/20 empty
+library/yijing overlap: 16/16 shown, 10/16 empty
+library/yijing final: 12/12 shown, 8/12 empty
+library/yijing password reset: 0 results
+tao ordinary: 20/20 shown, 19/20 empty
+tao overlap: 16/16 shown, 13/16 empty
+tao final: 12/12 shown, 9/12 empty
+tao password reset: 0 results
+library/tao ordinary: 20/20 shown, 19/20 empty
+library/tao overlap: 16/16 shown, 10/16 empty
+library/tao final: 12/12 shown, 8/12 empty
+library/tao password reset: 0 results
+Offline candidate against the accepted six-run baseline
+Scores more than two percentage points below baseline: 0
+PASS yijing "hiding my talent in a bad situation": target 36 = 2, rival 35 = 12
+PASS yijing "how can I get my talent noticed?": target 35 = 14, rival 36 = absent
+PASS library/yijing "hiding my talent in a bad situation": target 36 = 4, rival 35 = 38
+PASS library/yijing "how can I get my talent noticed?": target 35 = 20, rival 36 = absent
+Held-out answerable and password controls: PASS
+Golden reader result lists preserved: 160/160
+Offline gate: PASS
