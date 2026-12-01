@@ -38,6 +38,35 @@ The report adds four sections. None of them is in the baseline.
   controls of the experiment. `--check` fails when an unrelated question shows results on a reader surface, or
   when an answerable control shows none.
 
+### The losses after chapter search (December 2026): a negative result
+
+The work tested five leads on the losses that chapter search left. Nothing shipped. The data is here so that
+the next try does not repeat it.
+
+- **Doc types.** A type weight, or a type left out of the mean of 3, moves 1 or 2 golden cases, in both
+  directions. Practice reflections help more than they hurt; they do not cause the "noticed" loss.
+- **Aggregation.** k = 4 or 5, or a share of the best doc, gains 1 to 4 golden cases. That is in the noise of
+  33 and 29 cases.
+- **Hybrid.** A word-match or static-meaning term gains no hit@3 and moves "hiding" down in the Library.
+- **Library merge.** The reserve (3, 5, 20) changes nothing. Per-book z-scores or centring lose more than they gain.
+- **Hub correction.** Subtract from each chapter score that chapter's mean score over the book's own docs of the
+  other chapters (pseudo-queries). The hub is stable (split-half r 0.99). Chapters 12, 32, and 47, which won
+  unrelated losses, are hub ranks 1, 6, and 9 of 64. On the golden cases, at lambda 1 (chosen from 0.5, 1,
+  1.5), I Ching hit@1 +9, hit@3 +9, MRR +6, Library I Ching hit@3 +9, and Tao has no drop; every gate passes.
+  On `eval/probes-fresh-2.json` (40 phrasings of the losses, frozen before the change), book hit@3 stays 27/40
+  and Library hit@3 falls from 19/40 to 16/40: the hub moves every I Ching chapter about 0.009 down against Tao.
+  A hub from query-role pseudo-queries (the books' questions, with the query prefix) is worse (Tao hit@1 -14).
+  The golden gains did not generalize, so the hub did not ship. A per-book centred hub keeps today's cross-book
+  balance; it needs a new frozen probe file before anyone tests it. `probes-fresh-2.json` is now spent.
+- **"flurgen".** It splits into `flu ##rgen`, so `knownWord` accepts it. Among words absent from the texts, the
+  best meaning-only score of real words split into pieces (0.18 to 0.36) overlaps that of made-up words that
+  pass the rule (0.10 to 0.31; flurgen 0.22 and 0.24). No cut-off separates them. A fix needs a word list, not a
+  score.
+- **Not reachable by ranking:** 28 ("carrying more than I can bear"), 40|59 ("the tension finally eases"),
+  61|25 ("sincerity and honest trust"), and 35 ("noticed") miss with word search too, and no variant moved them.
+
+The eval reports `probes-fresh-2.json` as hit@3 on the book page and Library "All" (`--verbose` lists the misses).
+
 ## What it runs
 
 Each golden query runs three ways:

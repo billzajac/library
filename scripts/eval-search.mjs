@@ -192,6 +192,29 @@ if (!STATIC && (!flag('--json') || flag('--check'))) {
     }
     print(`  in order: book ${ok.book}/${fresh.pairs.length}, library ${ok.library}/${fresh.pairs.length}`);
   }
+  // Fresh phrasings for the losses (eval/probes-fresh-2.json): frozen before the hub test (docs/search-eval.md); reported.
+  const fresh2Path = `${ROOT}/eval/probes-fresh-2.json`;
+  if (existsSync(fresh2Path)) {
+    const cases = json(fresh2Path).cases;
+    const hits = { book: 0, library: 0 };
+    const misses = [];
+    for (const [q, id, want] of cases) {
+      const p = parts.find((x) => x.book.id === id);
+      if (!p) continue;
+      const c = { q, kind: 'concept', expect: want };
+      const place = {};
+      for (const [k, search, docs, book] of [['book', bookSearch(p), p.ownIdx.docs], ['library', allSearch, merged.index.docs, id]]) {
+        const { rows } = await search(q);
+        const units = unitRanking(rows, docs, { tagged: Boolean(book) });
+        const s = scoreCase(c, units, rows.length, book);
+        hits[k] += s.hit3;
+        place[k] = s.rr ? Math.round(1 / s.rr) : 'absent';
+      }
+      if (place.book === 'absent' || place.book > 3 || place.library === 'absent' || place.library > 3) misses.push(`${JSON.stringify(q)} -> ${id} ${want.join('|')}: book ${place.book}, library ${place.library}`);
+    }
+    print(`Fresh phrasings for the losses (eval/probes-fresh-2.json), hit@3: book ${hits.book}/${cases.length}, library ${hits.library}/${cases.length}`);
+    if (flag('--verbose')) for (const m of misses) print(`  ${m}`);
+  }
   // Off-topic controls (gated): the unrelated questions show nothing, and the held-out answerable controls of the
   // experiment show something, on each reader surface (the books, Library "All", and each Library pill).
   const heldPath = `${ROOT}/eval/experiments/chapter-ranking/abstention-controls.json`;
