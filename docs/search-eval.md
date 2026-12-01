@@ -38,12 +38,21 @@ The eval turns the shown results into a list of chapters (hexagrams or passages)
 - **empty:** the share of nonsense queries that show nothing.
 - **all:** the answerable queries (concept, literal, zh). The `none` queries are scored only under `empty`.
 
-Scores on 2026-11-30, hit@3 for concept queries:
+The Library reads each book's published search index. The table counts concept queries with a hit among
+the first three distinct chapters shown. The arrows run from the accepted baseline to the November 30, 2026
+exports. Their `vecsHash` values are `17c305d8` for Yi Jing and `6eab876f` for Tao.
 
-| Concept queries | Book page | Without the model | Library page |
+| Concept queries | Book page | Book page, words only | Library page |
 |---|---|---|---|
-| Yi Jing | 66% | 13% | 47% |
-| Tao | 79% | 31% | 66% |
+| Yi Jing (32 queries) | 21 → 20 | 4 → 4 | 15 → 16 |
+| Tao (29 queries) | 23 → 22 | 9 → 9 | 19 → 20 |
+
+The baseline check flagged 12 scores. On both book pages, hit@3 fell past the two-point tolerance for
+concept queries and for all answerable queries. In the Library, Yi Jing's hit@1, hit@10, rec@10 and MRR
+fell past the tolerance for both groups.
+
+For “hiding my talent in a bad situation”, the Yi Jing page and the Library previously showed hexagram 36
+(*Brightness Wounded*) first. After the refresh, it dropped out of both result lists.
 
 ## The golden files
 
