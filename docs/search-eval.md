@@ -67,6 +67,30 @@ the next try does not repeat it.
 
 The eval reports `probes-fresh-2.json` as hit@3 on the book page and Library "All" (`--verbose` lists the misses).
 
+### The centred hub test (December 2026): ship rule, written before the run
+
+The test is a per-book centred hub: each chapter's hub, less the mean hub of its book's chapters (the chapters
+with docs). On a book page the order is the same as with the raw hub. In Library "All", each book keeps its
+mean score, so the cross-book balance stays as it is today.
+
+`eval/probes-fresh-3.json` holds 48 new phrasings: 4 for each of the 12 losses (11 Yi Jing, 1 Tao). They were
+written after reading each chapter's text and before any run of them. Their wanted chapters are the golden sets.
+The eval shows them only with `--probes-fresh-3`.
+
+The ship rule:
+
+1. One run with `--probes-fresh-3` on main, before the hub build. Its counts go into this section and are
+   committed before the change is built.
+2. One run with `--probes-fresh-3` on the centred hub. "Book" counts each case on its own book's page, summed.
+   "Library" counts each case in Library "All".
+3. Ship only if book hit@3 and Library hit@3 are each at or above main's (a tie passes), and every gate passes:
+   the 4 orders, no drop past 2 points in any of the six runs, and the off-topic gate on all five surfaces.
+4. No probe changes after the commit. The file is spent after the second run, pass or fail.
+
+The golden check (with no `--probes-fresh-3`) comes first. It checks that the code is right: the book pages
+must give the raw hub's golden scores. It is not part of the ship rule.
+
+
 ## What it runs
 
 Each golden query runs three ways:
