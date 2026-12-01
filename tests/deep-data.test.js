@@ -80,3 +80,21 @@ test('fillDeeps: a book that loads late gets its vectors, and the merge follows 
   const pill = await searchAllDeep(model, q, index, books, c, { book: 'yijing' });
   assert.deepEqual(pill.rows.map(([d]) => index.docs[d].title), ['yijing 1', 'yijing 2']);
 });
+
+test('hubs: each book uses its own (chapter numbers collide); All uses none when one book has none; a pill uses its own', async () => {
+  // Query at angle 0: plain scores yijing 1 = 1, tao 1 = 0.995, tao 2 = 0.36, yijing 2 = 0.17.
+  const yHub = { ...b.deep, hub: [0, 0.9, 0] }, tHub = { ...a.deep, hub: [0, 0, 0] };
+  const titles = (r) => r.rows.map(([d]) => index.docs[d].title);
+  const m = mergeDeep(index, books, { tao: tHub, yijing: yHub });
+  assert.deepEqual(m.hub, { tao: tHub.hub, yijing: yHub.hub });
+  assert.deepEqual(titles(await searchAllDeep(model, q, index, books, ctx({ tao: tHub, yijing: yHub }))), ['tao 1', 'tao 2', 'yijing 2', 'yijing 1'],
+    'yijing 1 falls by its own hub; tao 1 keeps its score');
+  assert.deepEqual(titles(await searchAllDeep(model, q, index, books, ctx({ tao: a.deep, yijing: yHub }))), ['yijing 1', 'tao 1', 'tao 2', 'yijing 2'],
+    'tao has no hub: no hub for any book');
+  assert.deepEqual(titles(await searchAllDeep(model, q, index, books, ctx({ tao: a.deep, yijing: yHub }), { book: 'yijing' })), ['yijing 2', 'yijing 1'],
+    'the pill uses its own hub');
+  const later = ctx({ yijing: yHub });
+  later.deeps.tao = tHub;
+  await fillDeeps(later, { parts: [a.part, b.part], index, books }, { fetchFn: async () => { throw new Error('not needed'); } });
+  assert.deepEqual(titles(await searchAllDeep(model, q, index, books, later)), ['tao 1', 'tao 2', 'yijing 2', 'yijing 1'], 'a book added later counts');
+});
