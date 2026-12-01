@@ -2,7 +2,7 @@
 // manifest) and site/ort/ (onnxruntime-web's wasm build). Both folders are git-ignored: the model comes from a
 // pinned Hugging Face revision, the runtime from the pinned npm package, each checked by SHA-256. The first run
 // downloads the model (34 MB) into ~/.cache/bge-small-en-v1.5/; later runs need no network. (A copy of book-of-changes scripts/core/vendor-bge.mjs with Library paths.)
-//   node scripts/core/vendor-bge.mjs [--out app] [--manifest]
+//   node scripts/vendor-bge.mjs [--out site] [--manifest]
 // --manifest: write manifest.json again (a new model, runtime, or calibration); commit it with vocab.json.
 // Also writes the off-topic filter's direction (deep.js gateDirection) into the manifest: it depends on the
 // model only. scripts/core/deep-index.mjs needs the files this script writes.
@@ -99,13 +99,13 @@ async function main() {
   const ortDir = join(out, 'ort');
   rmSync(ortDir, { recursive: true, force: true });
   mkdirSync(ortDir, { recursive: true });
-  const ort = {};
+  const ortHashes = {};
   const dist = ortDist();
   for (const [f, want] of Object.entries(ORT_FILES)) {
     const got = sha256(readFileSync(join(dist, f)));
     if (got !== want) throw new Error(`onnxruntime-web ${f}: SHA-256 ${got}, want ${want}`);
     copyFileSync(join(dist, f), join(ortDir, f));
-    ort[f] = fnv(readFileSync(join(ortDir, f)));
+    ortHashes[f] = fnv(readFileSync(join(ortDir, f)));
   }
 
   // manifest.json and vocab.json are committed. The chunks and the runtime are the same bytes on every machine,
@@ -115,7 +115,8 @@ async function main() {
   if (existsSync(manifestPath) && !process.argv.includes('--manifest')) {
     const m = JSON.parse(readFileSync(manifestPath, 'utf8'));
     const same = m.sha256 === FILES['bge-int8.onnx'].sha256 && m.total === model.length && JSON.stringify(m.chunks) === JSON.stringify(chunks)
-      && m.vocab.fnv === fnv(Buffer.from(vocabText)) && m.ort.version === ORT_VERSION && JSON.stringify(m.ort.files) === JSON.stringify(ort);
+      && m.vocab.fnv === fnv(Buffer.from(vocabText)) && m.ort.version === ORT_VERSION && JSON.stringify(m.ort.files) === JSON.stringify(ortHashes)
+      && Array.isArray(m.direction) && m.direction.length === 384 && m.direction.every(Number.isFinite);
     if (!same) throw new Error(`${manifestPath} does not match the pinned model and runtime: run with --manifest and commit it`);
     console.log(`vendor-bge: ${chunks.length} chunks and ort ${ORT_VERSION} match the manifest -> ${dir}, ${ortDir}`);
     return;
@@ -128,7 +129,7 @@ async function main() {
 
   const manifest = {
     v: 1, model: MODEL_ID, revision: REVISION, sha256: FILES['bge-int8.onnx'].sha256, total: model.length, chunks,
-    vocab: { file: 'vocab.json', fnv: fnv(Buffer.from(vocabText)) }, ort: { version: ORT_VERSION, files: ort },
+    vocab: { file: 'vocab.json', fnv: fnv(Buffer.from(vocabText)) }, ort: { version: ORT_VERSION, files: ortHashes },
     direction: Array.from(direction),
   };
   writeFileSync(join(dir, 'manifest.json'), `${JSON.stringify(manifest)}\n`);

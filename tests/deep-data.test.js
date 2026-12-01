@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadModel, loadIndex, bytesHash } from '../site/search/core.js';
 import { mergeBooks } from '../site/search/data.js';
-import { mergeDeep, searchAllDeep } from '../site/search/deep-data.js';
-import { DEEP_DIM, toInt8 } from '../site/search/deep.js';
+import { mergeDeep, searchAllDeep, fillDeeps } from '../site/search/deep-data.js';
+import { DEEP_DIM, toInt8, fnv } from '../site/search/deep.js';
 
 const dir = new URL('../site/model/', import.meta.url);
 const bin = readFileSync(new URL('potion-r29k-256-q4.bin', dir));
@@ -66,4 +66,17 @@ test('a quote of a text, one word, or no static model stays on word search', asy
   assert.equal((await searchAllDeep(model, 'a quiet river', index, books, c)).mode, 'static');
   assert.equal((await searchAllDeep(model, 'river', index, books, c)).mode, 'static');
   assert.equal((await searchAllDeep(null, q, index, books, c)).mode, 'static');
+});
+
+test('fillDeeps: a book that loads late gets its vectors, and the merge follows the new offsets', async () => {
+  // First only yijing loaded (offset 0); then tao arrives first in the list and yijing moves to offset 2.
+  const early = mergeBooks([b.part]);
+  const c = { encode: async () => unit(0), direction: unit(0), sha256: 'm', deeps: { yijing: b.deep }, merged: mergeDeep(early.index, early.books, { yijing: b.deep }) };
+  const dj = (d) => ({ v: 1, dim: DEEP_DIM, count: 2, vecsHash: a.part.ix.vecsHash, deepHash: fnv(d.vecs.buffer), modelSha: 'm', units: d.units, cutoff: d.cutoff, enabled: true });
+  const fetchFn = async (url) => ({ ok: true, json: async () => dj(a.deep), arrayBuffer: async () => a.deep.vecs.buffer.slice(0), url });
+  await fillDeeps(c, { index, books, parts: [a.part, b.part] }, { fetchFn });
+  assert.deepEqual(c.merged.ids.sort(), ['tao', 'yijing']);
+  assert.deepEqual(c.merged.units, [1, 2, 1, 2]);
+  const pill = await searchAllDeep(model, q, index, books, c, { book: 'yijing' });
+  assert.deepEqual(pill.rows.map(([d]) => index.docs[d].title), ['yijing 1', 'yijing 2']);
 });

@@ -46,6 +46,7 @@ const model = loadModel(json(`${ROOT}/site/model/${MODEL}.json`), buf(`${ROOT}/s
 // The books in the order of the Library page (site/search/books.json): searchAll breaks score ties by it.
 const list = json(`${ROOT}/site/search/books.json`);
 const parts = [];
+const missingDeep = [];
 for (const book of list) {
   const cfg = BOOKS[book.id];
   if (!cfg) fail(`site/search/books.json names ${book.id}, which the eval does not know. Add it to BOOKS.`);
@@ -67,7 +68,7 @@ for (const book of list) {
   if (!STATIC && own.searchDeep && loader) {
     const { deepFromDisk } = await import(pathToFileURL(loader).href);
     try { ds = await deepFromDisk(`${repo}/app`); } catch (e) { fail(`${book.title}: chapter search did not load (${e.message}). Run npm run build in ${repo}, or pass --static.`); }
-  } // else its runs use word search: the "Chapter search answered" line shows 0
+  } else if (!STATIC && !own.searchDeep) missingDeep.push(book.title); // --check fails: run with --static to measure word search
   parts.push({ book, ix, vecs, lib, cfg, own, ownModel, ownIdx: own.loadIndex(ix, vecs), ds, dir });
 }
 const merged = mergeBooks(parts.map(({ book, ix, vecs, lib }) => ({ book, ix, vecs, lib })));
@@ -164,6 +165,7 @@ if (!STATIC && (!flag('--json') || flag('--check'))) {
   }
   // Fresh phrasings, written and frozen before any run (reported, not gated).
   const freshPath = `${ROOT}/eval/probes-fresh.json`;
+  if (missingDeep.length) { print(`No chapter search in: ${missingDeep.join(', ')} (its runs use word search).`); controlFail++; }
   const yj = parts.find((p) => p.book.id === 'yijing');
   if (existsSync(freshPath) && yj) {
     const fresh = json(freshPath);
@@ -181,21 +183,25 @@ if (!STATIC && (!flag('--json') || flag('--check'))) {
       print(`  ${JSON.stringify(q)} -> ${want}: ${out.join(', ')}`);
     }
     print(`  in order: book ${ok.book}/${fresh.pairs.length}, library ${ok.library}/${fresh.pairs.length}`);
-    // Off-topic controls (gated): the unrelated questions show nothing, and the held-out answerable controls of the
-    // experiment show something, on each reader surface.
-    const held = json(`${ROOT}/eval/experiments/chapter-ranking/abstention-controls.json`);
-    const answerable = ['ordinary', 'overlap', 'final'].flatMap((k) => held[k].answer);
-    const surfaces = [...parts.map((p) => [p.book.id, bookSearch(p)]), ['library', allSearch]];
-    print(`Off-topic controls: ${fresh.unrelated.length} unrelated questions (the password reset and ${fresh.unrelated.length - 1} more) and ${answerable.length} held-out answerable ones:`);
-    for (const [name, search] of surfaces) {
-      const shownUnrelated = [];
-      for (const q of fresh.unrelated) { const { rows } = await search(q); if (rows.length) shownUnrelated.push(`${JSON.stringify(q)} (${rows.length})`); }
-      let kept = 0;
-      for (const q of answerable) kept += (await search(q)).rows.length > 0;
-      const pass = !shownUnrelated.length && kept === answerable.length;
-      if (!pass) controlFail++;
-      print(`  ${pass ? 'PASS' : 'FAIL'} ${name}: unrelated with results ${shownUnrelated.length}/${fresh.unrelated.length}${shownUnrelated.length ? ` ${shownUnrelated.join(', ')}` : ''}; answerable with results ${kept}/${answerable.length}`);
-    }
+  }
+  // Off-topic controls (gated): the unrelated questions show nothing, and the held-out answerable controls of the
+  // experiment show something, on each reader surface (the books, Library "All", and each Library pill).
+  const unrelated = existsSync(freshPath) ? json(freshPath).unrelated : ['how do I reset my email password?'];
+  const heldPath = `${ROOT}/eval/experiments/chapter-ranking/abstention-controls.json`;
+  const held = existsSync(heldPath) ? json(heldPath) : { ordinary: { answer: [] }, overlap: { answer: [] }, final: { answer: [] } };
+  const answerable = ['ordinary', 'overlap', 'final'].flatMap((k) => held[k].answer);
+  const surfaces = [...parts.map((p) => [p.book.id, bookSearch(p)]), ['library', allSearch],
+    ...bookIds.map((id) => [`library pill ${id}`, (q) => (libCtx ? searchAllDeep(model, q, merged.index, merged.books, libCtx, { book: id }) : null)])];
+  print(`Off-topic controls: ${unrelated.length} unrelated questions (the password reset and ${unrelated.length - 1} more) and ${answerable.length} held-out answerable ones:`);
+  for (const [name, search] of surfaces) {
+    if (!(await search(unrelated[0]))) continue;
+    const shownUnrelated = [];
+    for (const q of unrelated) { const { rows } = await search(q); if (rows.length) shownUnrelated.push(`${JSON.stringify(q)} (${rows.length})`); }
+    let kept = 0;
+    for (const q of answerable) kept += (await search(q)).rows.length > 0;
+    const pass = !shownUnrelated.length && kept === answerable.length;
+    if (!pass) controlFail++;
+    print(`  ${pass ? 'PASS' : 'FAIL'} ${name}: unrelated with results ${shownUnrelated.length}/${unrelated.length}${shownUnrelated.length ? ` ${shownUnrelated.join(', ')}` : ''}; answerable with results ${kept}/${answerable.length}`);
   }
 }
 

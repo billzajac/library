@@ -18,6 +18,10 @@
 .deep-card[hidden] { display: none; }
 .deep-card p { margin: 0 0 .45rem; }
 .deep-card p:last-child { margin-bottom: 0; }
+.deep-card .deep-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .5rem; }
+.deep-card .deep-actions[hidden], .deep-card span[hidden] { display: none; }
+.deep-card .deep-go { border-color: var(--seal); color: var(--seal); }
+.link-btn { appearance: none; border: 0; background: none; font: inherit; color: var(--ink-3); text-decoration: underline; cursor: pointer; padding: .3rem; min-height: 44px; }
 .results { list-style: none; padding: 0; margin: 0 0 1.5rem; }
 .result { border-bottom: 1px solid var(--rule); padding: .35rem 0; }
 .r-main { display: grid; gap: .1rem; width: 100%; appearance: none; border: 0; background: none; padding: .45rem 0; text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: 44px; }

@@ -34,7 +34,9 @@ test('the CLI enforces chapter order independently on each reader and protects t
   // A book with a different result order lets either reader fail on its own.
   const bookView = 'book/app/js/core/search-view.js';
   write(bookView, "import { searchResults as search } from './search.js';\nexport const searchResults = (...args) => search(...args).reverse();\n");
-  const run = (...flags) => spawnSync(process.execPath, ['scripts/eval-search.mjs', '--yijing', 'book', '--json', ...flags],
+  // The fixture book has word search only: --static measures that. A book without chapter search fails --check
+  // without --static (checked at the end).
+  const run = (...flags) => spawnSync(process.execPath, ['scripts/eval-search.mjs', '--yijing', 'book', '--json', '--static', ...flags],
     { cwd: root, encoding: 'utf8' });
 
   for (const [target, rival, failingReader, passingReader] of [
@@ -71,4 +73,8 @@ test('the CLI enforces chapter order independently on each reader and protects t
     assert.equal(JSON.parse(result.stdout)['yijing:words'].concept.hit3, 0);
     assert.equal(readFileSync(join(root, 'eval/baseline.json'), 'utf8'), result.stdout);
   }
+  const noDeep = spawnSync(process.execPath, ['scripts/eval-search.mjs', '--yijing', 'book', '--json', '--check'], { cwd: root, encoding: 'utf8' });
+  assert.equal(noDeep.status, 1, noDeep.stderr);
+  assert.ok(noDeep.stderr.includes('No chapter search in: Yi Jing'), noDeep.stderr);
+  assert.ok(!noDeep.stderr.includes('Error'), noDeep.stderr);
 });

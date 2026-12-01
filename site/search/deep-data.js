@@ -6,7 +6,7 @@
 import { keywords, knowsAWord, searchResults, tokenize } from './core.js';
 import { searchAll } from './data.js';
 import {
-  DEEP_DIM, DEEP_LIMIT, QUERY_PREFIX, routeDeep, chapterRank, mergeChapters, gateAccepts, loadDeep, loadChunks, makeEncoder,
+  DEEP_DIM, DEEP_LIMIT, QUERY_PREFIX, routeDeep, chapterRank, mergeChapters, gateAccepts, loadDeep, loadChunks, makeEncoder, fnv,
 } from './deep.js';
 
 /** The download of chapter search, rounded, for the offer (model chunks + runtime, as served). */
@@ -32,7 +32,7 @@ export function mergeDeep(index, books, deeps) {
 }
 
 /** The texts and names of one book of the merged index: the corpus that routes a query on that book's pill. */
-const corpus = (index, b) => ({ texts: index.texts.slice(b.offset, b.offset + b.count), names: index.names.slice(b.offset, b.offset + b.count) });
+export const corpus = (index, b) => ({ texts: index.texts.slice(b.offset, b.offset + b.count), names: index.names.slice(b.offset, b.offset + b.count) });
 
 /**
  * The results of the Library page for q: { mode, rows }, as searchDeep in the books.
@@ -60,31 +60,78 @@ export async function searchAllDeep(model, q, index, books, ctx, { book = null }
   return { mode: 'deep', rows: rows.map(([d, s]) => [d, s, 'chapter']) };
 }
 
+/** A fetch that gives up after ms (no answer from a slow book origin holds the card). */
+function getter(fetchFn, ms) {
+  return (url, as) => {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), ms);
+    return fetchFn(url, { signal: ctl.signal }).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r[as](); })
+      .finally(() => clearTimeout(timer));
+  };
+}
+
+/** The chapter vectors of the books in parts that pair with this model (sha256): book id -> loadDeep(). */
+async function bookDeeps(parts, sha256, get) {
+  const deeps = {};
+  await Promise.all(parts.map(async ({ book, ix }) => {
+    try {
+      const [dj, buf] = await Promise.all([get(`${book.origin}/data/search/deep.json`, 'json'), get(`${book.origin}/data/search/deep.bin`, 'arrayBuffer')]);
+      deeps[book.id] = loadDeep(dj, buf, ix, sha256);
+    } catch { /* turned off, from another build, or not there: this book stays on word search */ }
+  }));
+  return deeps;
+}
+
+/** The time a book's chapter vectors may take (as BOOK_TIMEOUT in data.js). */
+export const DEEP_BOOK_TIMEOUT = 20000;
+
 /**
- * Load chapter search in the browser: the encoder from this site, then each book's vectors. data: loadBooks()
- * result; onBytes(n, total) reports the model download. A book whose vectors do not load or do not pair is left
- * out (merged.ids). Resolves to the ctx of searchAllDeep.
+ * Load chapter search in the browser: the manifest, then each book's vectors (small, before any model byte), then
+ * the model and its runtime from this site. data: loadBooks() result; onBytes(n, total) reports the model download.
+ * A book whose vectors do not load or do not pair is left out (merged.ids); when no book pairs, it rejects with
+ * code 'deep-off' and nothing large loads. Resolves to the ctx of searchAllDeep (merge it again with mergeDeep
+ * when data changed meanwhile).
  */
 export async function loadDeepSearch(data, { fetchFn = (...a) => fetch(...a), onBytes = () => {} } = {}) {
-  const get = (url, as) => fetchFn(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r[as](); });
+  const get = getter(fetchFn, DEEP_BOOK_TIMEOUT);
   const base = new URL('/', location.href).href;
   const manifest = await get('/model/bge/manifest.json', 'json');
-  // The books' vectors first: when none pairs with this model, nothing large downloads.
-  const deeps = {};
-  await Promise.all(data.parts.map(async ({ book, ix }) => {
-    try {
-      const dj = await get(`${book.origin}/data/search/deep.json`, 'json');
-      loadDeep(dj, new ArrayBuffer(0), ix, manifest.sha256, { header: true });
-      deeps[book.id] = loadDeep(dj, await get(`${book.origin}/data/search/deep.bin`, 'arrayBuffer'), ix, manifest.sha256);
-    } catch { /* this book stays on word search */ }
-  }));
-  if (!Object.keys(deeps).length) throw new Error('no book has chapter vectors for this model');
+  const deeps = await bookDeeps(data.parts, manifest.sha256, get);
+  if (!Object.keys(deeps).length) throw Object.assign(new Error('no book has chapter vectors for this model'), { code: 'deep-off' });
   const ort = await import(new URL('/ort/ort.wasm.min.mjs', base).href);
   ort.env.wasm.wasmPaths = new URL('/ort/', base).href;
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.proxy = false;
-  const model = await loadChunks(manifest, (f) => get(`/model/bge/${f}`, 'arrayBuffer'), (n) => onBytes(n, manifest.total));
-  const vocab = new Map((await get(`/model/bge/${manifest.vocab.file}`, 'json')).map((t, i) => [t, i]));
+  const model = await loadChunks(manifest, (f) => fetchFn(`/model/bge/${f}`).then((r) => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }), (n) => onBytes(n, manifest.total));
+  const vocabText = await get(`/model/bge/${manifest.vocab.file}`, 'text');
+  if (fnv(new TextEncoder().encode(vocabText)) !== manifest.vocab.fnv) throw new Error('vocab.json is not the one the manifest names');
+  const vocab = new Map(JSON.parse(vocabText).map((t, i) => [t, i]));
   const enc = await makeEncoder(ort, model, vocab, tokenize);
-  return { encode: enc.encode, direction: Float32Array.from(manifest.direction), deeps, merged: mergeDeep(data.index, data.books, deeps) };
+  return { encode: enc.encode, direction: Float32Array.from(manifest.direction), sha256: manifest.sha256, deeps, merged: mergeDeep(data.index, data.books, deeps) };
+}
+
+/**
+ * After a retry loaded more books: fetch the vectors of the books that have none yet, and merge again on the new
+ * index (its offsets moved). Changes ctx in place.
+ */
+export async function fillDeeps(ctx, data, { fetchFn = (...a) => fetch(...a) } = {}) {
+  const missing = data.parts.filter((p) => !ctx.deeps[p.book.id]);
+  if (missing.length) Object.assign(ctx.deeps, await bookDeeps(missing, ctx.sha256, getter(fetchFn, DEEP_BOOK_TIMEOUT)));
+  ctx.merged = mergeDeep(data.index, data.books, ctx.deeps);
+  return ctx;
+}
+
+/**
+ * True when the browser's HTTP cache still holds the whole model (the Library keeps no offline copy): a reader who
+ * asked for chapter search once then gets it with no new download. False when unsure.
+ */
+export async function deepCachedHttp({ fetchFn = (...a) => fetch(...a) } = {}) {
+  try {
+    const only = { cache: 'only-if-cached', mode: 'same-origin' };
+    const r = await fetchFn('/model/bge/manifest.json', only);
+    if (!r.ok) return false;
+    const manifest = await r.json();
+    for (const c of manifest.chunks) if (!(await fetchFn(`/model/bge/${c.file}`, only)).ok) return false;
+    return true;
+  } catch { return false; }
 }
