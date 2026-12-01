@@ -25,7 +25,7 @@ const TOLERANCE = 0.02;
 // Each book: its repo, its unit count, and the modules of its own search page (loadIndex, searchResults).
 const BOOKS = {
   yijing: { repo: '../book-of-changes', units: 64, code: ['app/js/core/search.js', 'app/js/core/search-view.js'] },
-  tao: { repo: '../tao-of-power', units: 81, code: ['app/js/search-core.js', 'app/js/search-deep.js'] },
+  tao: { repo: '../tao-of-power', units: 81, code: ['app/js/search-core.js'], optional: ['app/js/search-deep.js'] },
 };
 // The module of each book that loads its chapter search from disk (deepFromDisk), the first that exists.
 const DEEP_LOADERS = ['scripts/core/deep-index.mjs', 'scripts/deep-index.mjs', 'scripts/lib/deep-index.mjs'];
@@ -47,6 +47,7 @@ const model = loadModel(json(`${ROOT}/site/model/${MODEL}.json`), buf(`${ROOT}/s
 const list = json(`${ROOT}/site/search/books.json`);
 const parts = [];
 const missingDeep = [];
+const turnedOff = [];
 for (const book of list) {
   const cfg = BOOKS[book.id];
   if (!cfg) fail(`site/search/books.json names ${book.id}, which the eval does not know. Add it to BOOKS.`);
@@ -59,7 +60,9 @@ for (const book of list) {
   const bad = checkBook(ix, lib, model.dim);
   if (bad) fail(`${book.title}: the search data in ${dir} does not fit (${bad}).`);
   // The book's own code: its loadIndex and searchResults (the last module that has each wins).
-  const own = Object.assign({}, ...(await Promise.all(cfg.code.map((x) => import(pathToFileURL(`${repo}/${x}`).href)))));
+  // Optional modules (chapter search) join when the book has them: an older export without them still runs --static.
+  const code = [...cfg.code, ...(cfg.optional || []).filter((x) => existsSync(`${repo}/${x}`))];
+  const own = Object.assign({}, ...(await Promise.all(code.map((x) => import(pathToFileURL(`${repo}/${x}`).href)))));
   if (own.MODEL !== MODEL) fail(`${book.title}: its search code uses ${own.MODEL}; the Library uses ${MODEL}.`);
   const ownModel = own.loadModel(json(`${ROOT}/site/model/${MODEL}.json`), buf(`${ROOT}/site/model/${MODEL}.bin`));
   // The book's own chapter search, when it has one (its searchDeep, its vectors, its model files).
@@ -67,7 +70,11 @@ for (const book of list) {
   const loader = DEEP_LOADERS.map((x) => `${repo}/${x}`).find((x) => existsSync(x));
   if (!STATIC && own.searchDeep && loader) {
     const { deepFromDisk } = await import(pathToFileURL(loader).href);
-    try { ds = await deepFromDisk(`${repo}/app`); } catch (e) { fail(`${book.title}: chapter search did not load (${e.message}). Run npm run build in ${repo}, or pass --static.`); }
+    try { ds = await deepFromDisk(`${repo}/app`); } catch (e) {
+      // The kill switch: that book's page and its Library vectors stay on word search, and the eval says so.
+      if (e?.code === 'deep-off') { console.error(`${book.title}: chapter search is turned off (deep.json enabled:false); its runs use word search.`); turnedOff.push(book.title); }
+      else fail(`${book.title}: chapter search did not load (${e.message}). Run npm run build in ${repo}, or pass --static.`);
+    }
   } else if (!STATIC && !own.searchDeep) missingDeep.push(book.title); // --check fails: run with --static to measure word search
   parts.push({ book, ix, vecs, lib, cfg, own, ownModel, ownIdx: own.loadIndex(ix, vecs), ds, dir });
 }
@@ -166,6 +173,7 @@ if (!STATIC && (!flag('--json') || flag('--check'))) {
   // Fresh phrasings, written and frozen before any run (reported, not gated).
   const freshPath = `${ROOT}/eval/probes-fresh.json`;
   if (missingDeep.length) { print(`No chapter search in: ${missingDeep.join(', ')} (its runs use word search).`); controlFail++; }
+  if (turnedOff.length) print(`Chapter search turned off in: ${turnedOff.join(', ')} (not a failure).`);
   const yj = parts.find((p) => p.book.id === 'yijing');
   if (existsSync(freshPath) && yj) {
     const fresh = json(freshPath);
@@ -186,15 +194,16 @@ if (!STATIC && (!flag('--json') || flag('--check'))) {
   }
   // Off-topic controls (gated): the unrelated questions show nothing, and the held-out answerable controls of the
   // experiment show something, on each reader surface (the books, Library "All", and each Library pill).
-  const unrelated = existsSync(freshPath) ? json(freshPath).unrelated : ['how do I reset my email password?'];
   const heldPath = `${ROOT}/eval/experiments/chapter-ranking/abstention-controls.json`;
+  for (const p of [freshPath, heldPath]) if (!existsSync(p)) { print(`Off-topic controls: ${p} is missing.`); controlFail++; }
+  const unrelated = existsSync(freshPath) ? json(freshPath).unrelated : [];
   const held = existsSync(heldPath) ? json(heldPath) : { ordinary: { answer: [] }, overlap: { answer: [] }, final: { answer: [] } };
   const answerable = ['ordinary', 'overlap', 'final'].flatMap((k) => held[k].answer);
   const surfaces = [...parts.map((p) => [p.book.id, bookSearch(p)]), ['library', allSearch],
     ...bookIds.map((id) => [`library pill ${id}`, (q) => (libCtx ? searchAllDeep(model, q, merged.index, merged.books, libCtx, { book: id }) : null)])];
   print(`Off-topic controls: ${unrelated.length} unrelated questions (the password reset and ${unrelated.length - 1} more) and ${answerable.length} held-out answerable ones:`);
   for (const [name, search] of surfaces) {
-    if (!(await search(unrelated[0]))) continue;
+    if (!unrelated.length || !(await search(unrelated[0]))) continue;
     const shownUnrelated = [];
     for (const q of unrelated) { const { rows } = await search(q); if (rows.length) shownUnrelated.push(`${JSON.stringify(q)} (${rows.length})`); }
     let kept = 0;

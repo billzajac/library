@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { loadModel, loadIndex, bytesHash } from '../site/search/core.js';
 import { mergeBooks } from '../site/search/data.js';
 import { mergeDeep, searchAllDeep, fillDeeps } from '../site/search/deep-data.js';
-import { DEEP_DIM, toInt8, fnv } from '../site/search/deep.js';
+import { DEEP_DIM, toInt8, fnv, textHash } from '../site/search/deep.js';
 
 const dir = new URL('../site/model/', import.meta.url);
 const bin = readFileSync(new URL('potion-r29k-256-q4.bin', dir));
@@ -72,7 +72,7 @@ test('fillDeeps: a book that loads late gets its vectors, and the merge follows 
   // First only yijing loaded (offset 0); then tao arrives first in the list and yijing moves to offset 2.
   const early = mergeBooks([b.part]);
   const c = { encode: async () => unit(0), direction: unit(0), sha256: 'm', deeps: { yijing: b.deep }, merged: mergeDeep(early.index, early.books, { yijing: b.deep }) };
-  const dj = (d) => ({ v: 1, dim: DEEP_DIM, count: 2, vecsHash: a.part.ix.vecsHash, deepHash: fnv(d.vecs.buffer), modelSha: 'm', units: d.units, cutoff: d.cutoff, enabled: true });
+  const dj = (d) => ({ v: 1, dim: DEEP_DIM, count: 2, vecsHash: a.part.ix.vecsHash, textHash: textHash(a.part.ix), deepHash: fnv(d.vecs.buffer), modelSha: 'm', units: d.units, cutoff: d.cutoff, enabled: true });
   const fetchFn = async (url) => ({ ok: true, json: async () => dj(a.deep), arrayBuffer: async () => a.deep.vecs.buffer.slice(0), url });
   await fillDeeps(c, { index, books, parts: [a.part, b.part] }, { fetchFn });
   assert.deepEqual(c.merged.ids.sort(), ['tao', 'yijing']);

@@ -70,17 +70,26 @@ function getter(fetchFn, ms) {
   };
 }
 
-/** The chapter vectors of the books in parts that pair with this model (sha256): book id -> loadDeep(). */
+/**
+ * The chapter vectors of the books in parts that pair with this model (sha256): { deeps: book id -> loadDeep(),
+ * offline: the number of books that did not answer (a network error or a timeout, which may pass) }.
+ */
 async function bookDeeps(parts, sha256, get) {
   const deeps = {};
+  let offline = 0;
   await Promise.all(parts.map(async ({ book, ix }) => {
     try {
       const [dj, buf] = await Promise.all([get(`${book.origin}/data/search/deep.json`, 'json'), get(`${book.origin}/data/search/deep.bin`, 'arrayBuffer')]);
       deeps[book.id] = loadDeep(dj, buf, ix, sha256);
-    } catch { /* turned off, from another build, or not there: this book stays on word search */ }
+    } catch (e) {
+      // Turned off or from another build: this book stays on word search. Anything else may pass: try again later.
+      if (!['deep-off', 'deep-mismatch'].includes(e?.code)) offline++;
+    }
   }));
-  return deeps;
+  return { deeps, offline };
 }
+
+let tries = 0; // a failed wasm start stays failed in its module: a new try imports a new copy
 
 /** The time a book's chapter vectors may take (as BOOK_TIMEOUT in data.js). */
 export const DEEP_BOOK_TIMEOUT = 20000;
@@ -96,9 +105,13 @@ export async function loadDeepSearch(data, { fetchFn = (...a) => fetch(...a), on
   const get = getter(fetchFn, DEEP_BOOK_TIMEOUT);
   const base = new URL('/', location.href).href;
   const manifest = await get('/model/bge/manifest.json', 'json');
-  const deeps = await bookDeeps(data.parts, manifest.sha256, get);
-  if (!Object.keys(deeps).length) throw Object.assign(new Error('no book has chapter vectors for this model'), { code: 'deep-off' });
-  const ort = await import(new URL('/ort/ort.wasm.min.mjs', base).href);
+  const { deeps, offline } = await bookDeeps(data.parts, manifest.sha256, get);
+  if (!Object.keys(deeps).length) {
+    // No book answered: a connection problem may pass (Try again). Every book said no: nothing to offer.
+    throw Object.assign(new Error('no book has chapter vectors for this model'), { code: offline ? 'deep-offline' : 'deep-off' });
+  }
+  const t = tries++;
+  const ort = await import(new URL(`/ort/ort.wasm.min.mjs${t ? `?try=${t}` : ''}`, base).href);
   ort.env.wasm.wasmPaths = new URL('/ort/', base).href;
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.proxy = false;
@@ -116,7 +129,7 @@ export async function loadDeepSearch(data, { fetchFn = (...a) => fetch(...a), on
  */
 export async function fillDeeps(ctx, data, { fetchFn = (...a) => fetch(...a) } = {}) {
   const missing = data.parts.filter((p) => !ctx.deeps[p.book.id]);
-  if (missing.length) Object.assign(ctx.deeps, await bookDeeps(missing, ctx.sha256, getter(fetchFn, DEEP_BOOK_TIMEOUT)));
+  if (missing.length) Object.assign(ctx.deeps, (await bookDeeps(missing, ctx.sha256, getter(fetchFn, DEEP_BOOK_TIMEOUT))).deeps);
   ctx.merged = mergeDeep(data.index, data.books, ctx.deeps);
   return ctx;
 }
