@@ -24,6 +24,7 @@ test('unitRanking: distinct units in order, no-unit docs and other books skipped
 test('scoreCase: hits, recall, reciprocal rank', () => {
   const s = scoreCase({ kind: 'concept', expect: [5, 26] }, [3, 5, 26], 3);
   assert.deepEqual(s, { hit1: 0, hit3: 1, hit10: 1, recall10: 1, rr: 0.5, pass: true });
+  assert.equal(scoreCase({ kind: 'concept', expect: [5, 26] }, [26, 1], 2).hit1, 1);
   const miss = scoreCase({ kind: 'concept', expect: [5] }, [1, 2, 3, 4], 4);
   assert.equal(miss.rr, 0);
   assert.equal(miss.pass, false);

@@ -46,7 +46,7 @@ translation shows its effect on search.
   index from `../book-of-changes/app/data/search` and `../tao-of-power/app/data/search` (override with
   `--yijing <dir>` and `--tao <dir>`), runs `searchResults` per book and on the merged index, and turns the
   shown results into a ranked list of units (first appearance).
-- **Metrics per book and per kind:** hit@1, hit@3, hit@10 (the best answer, `expect[0]`), recall@10 (share of
+- **Metrics per book and per kind:** hit@1, hit@3, hit@10 (any unit in `expect`: it lists the good answers, best first), recall@10 (share of
   `expect` found), MRR, and the share of `none` queries that show nothing. The merged run counts a hit only
   in the right book.
 - **Output:** a table, then each failed query with the units it got. `--json` writes the scores.

@@ -25,7 +25,7 @@ export function unitRanking(results, docs, { book } = {}) {
 
 /**
  * Scores of one case. c: { kind, expect }; units: unitRanking(); shown: how many results showed (all books).
- * hit@k: expect[0] is in the first k units. recall10: share of expect in the first 10. rr: 1 / place of the
+ * hit@k: an expected unit is in the first k units (expect lists the good answers, best first). recall10: share of expect in the first 10. rr: 1 / place of the
  * first expected unit (0 when none in 10). A 'none' case scores 1 everywhere when nothing shows, else 0.
  */
 export function scoreCase(c, units, shown) {
@@ -34,7 +34,7 @@ export function scoreCase(c, units, shown) {
     return { hit1: v, hit3: v, hit10: v, recall10: v, rr: v, pass: v === 1 };
   }
   const top = units.slice(0, 10);
-  const at = (k) => (units.slice(0, k).includes(c.expect[0]) ? 1 : 0);
+  const at = (k) => (units.slice(0, k).some((u) => c.expect.includes(u)) ? 1 : 0);
   const first = top.findIndex((u) => c.expect.includes(u));
   const s = {
     hit1: at(1), hit3: at(3), hit10: at(10),
