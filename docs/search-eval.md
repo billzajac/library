@@ -57,7 +57,7 @@ the next try does not repeat it.
   and Library hit@3 falls from 19/40 to 16/40: the hub moves every I Ching chapter about 0.009 down against Tao.
   A hub from query-role pseudo-queries (the books' questions, with the query prefix) is worse (Tao hit@1 -14).
   The golden gains did not generalize, so the hub did not ship. A per-book centred hub keeps today's cross-book
-  balance; it needs a new frozen probe file before anyone tests it. `probes-fresh-2.json` is now spent.
+  balance; it failed its own held-out test (`probes-fresh-3.json`, see the next section). `probes-fresh-2.json` is now spent.
 - **"flurgen".** It splits into `flu ##rgen`, so `knownWord` accepts it. Among words absent from the texts, the
   best meaning-only score of real words split into pieces (0.18 to 0.36) overlaps that of made-up words that
   pass the rule (0.10 to 0.31; flurgen 0.22 and 0.24). No cut-off separates them. A fix needs a word list, not a
@@ -66,6 +66,65 @@ the next try does not repeat it.
   61|25 ("sincerity and honest trust"), and 35 ("noticed") miss with word search too, and no variant moved them.
 
 The eval reports `probes-fresh-2.json` as hit@3 on the book page and Library "All" (`--verbose` lists the misses).
+
+### The centred hub test (December 2026): a negative result
+
+The test is a per-book centred hub: each chapter's hub, less the mean hub of its book's chapters (the chapters
+with docs). On a book page the order is the same as with the raw hub. In Library "All", each book keeps its
+mean score, so the cross-book balance stays as it is today.
+
+`eval/probes-fresh-3.json` holds 48 new phrasings: 4 for each of the 12 losses (11 Yi Jing, 1 Tao). They were
+written after reading each chapter's text and before any run of them. Their wanted chapters are the golden sets.
+The eval shows them only with `--probes-fresh-3`.
+
+The ship rule:
+
+1. One run with `--probes-fresh-3` on main, before the hub build. Its counts go into this section and are
+   committed before the change is built.
+2. One run with `--probes-fresh-3` on the centred hub. "Book" counts each case on its own book's page, summed.
+   "Library" counts each case in Library "All".
+3. Ship only if book hit@3 and Library hit@3 are each at or above main's (a tie passes), and every gate passes:
+   the 4 orders, no drop past 2 points in any of the six runs, and the off-topic gate on all five surfaces.
+4. No probe changes after the commit. The file is spent after the second run, pass or fail.
+
+Run 1, on main (book-of-changes `5a4f001`, tao-of-power `50764fd`), 2026-12-01: book hit@3 17/48 (Yi Jing
+16/44, Tao 1/4), Library hit@3 12/48 (Yi Jing 11/44, Tao 1/4). 47 of 48 went to chapter search on each surface;
+1 showed nothing (the off-topic filter).
+
+The golden check (with no `--probes-fresh-3`) comes first. It checks that the code is right: the book pages
+must give the raw hub's golden scores. It is not part of the ship rule.
+
+Run 2, on the centred hub (book-of-changes and tao-of-power branch `search-hub`), 2026-12-01: book hit@3 16/48
+(Yi Jing 15/44, Tao 1/4), Library hit@3 12/48 (Yi Jing 11/44, Tao 1/4). Book hit@3 fell by 1: **the ship rule
+fails, and nothing shipped.** `probes-fresh-3.json` is now spent.
+
+Before that run, the golden check passed every gate and gave the raw hub's book scores, so the code was right:
+Yi Jing book concept hit@1 64 → 73, hit@3 79 → 88, MRR 74 → 80; Library Yi Jing concept hit@3 67 → 79; Library
+Tao concept hit@1 79 → 72, hit@3 97 → 97 (all against main). On the spent `probes-fresh-2.json` it gave book
+27/40 and Library 15/40 (main 19/40, raw hub 16/40).
+
+hit@3 by loss on `probes-fresh-3.json` (4 phrasings each), main → centred:
+
+| Golden loss | Book | Library |
+|---|---|---|
+| the tension finally eases | 3 → 2 | 2 → 2 |
+| everything is falling apart | 0 → 1 | 0 → 0 |
+| slow and steady progress | 1 → 1 | 1 → 1 |
+| feeling lonely and different from everyone (Tao) | 1 → 1 | 1 → 1 |
+| how can I get my talent noticed? | 0 → 0 | 0 → 0 |
+| hiding my talent in a bad situation | 2 → 2 | 1 → 1 |
+| carrying more than I can bear | 1 → 1 | 1 → 1 |
+| life is going well and things flow | 2 → 1 | 2 → 1 |
+| sincerity and honest trust | 1 → 0 | 0 → 0 |
+| a stranger far from home | 3 → 4 | 1 → 3 |
+| giving something up to gain something | 2 → 2 | 2 → 2 |
+| staying humble when I succeed | 1 → 1 | 1 → 0 |
+
+Seven phrasings changed sides of the top 3, in both directions. The hub moves some chapters up and others
+down by about the same amount, so the golden gains (9 of 33) did not carry over to new phrasings. Three
+held-out tests (probes-fresh-2, raw and centred, and probes-fresh-3) now agree. A hub on these vectors is not a
+lead to try again; a next try needs a different signal (a reranker, or new text in the chapters).
+
 
 ## What it runs
 

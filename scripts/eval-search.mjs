@@ -2,7 +2,7 @@
 // Search eval: runs the golden queries (eval/golden/<book>.json) and prints scores per run and kind.
 // Runs: each book with its own search code (what its page shows), the same without the meaning model
 // (words only: what the vectors add), and the Library page ("All") over both books with the Library's code.
-//   node scripts/eval-search.mjs [--yijing repo] [--tao repo] [--verbose] [--json] [--static] [--check | --update]
+//   node scripts/eval-search.mjs [--yijing repo] [--tao repo] [--verbose] [--json] [--static] [--probes-fresh-3] [--check | --update]
 // Chapter search: a book run calls the book's own searchDeep() with its chapter vectors and model (as a reader
 // sees it after tapping Download); a Library run calls searchAllDeep(). --static: word and static-meaning search
 // only (as a reader sees it before the download). The report also prints the four orders without the download,
@@ -192,29 +192,44 @@ if (!STATIC && (!flag('--json') || flag('--check'))) {
     }
     print(`  in order: book ${ok.book}/${fresh.pairs.length}, library ${ok.library}/${fresh.pairs.length}`);
   }
-  // Fresh phrasings for the losses (eval/probes-fresh-2.json): frozen before the hub test (docs/search-eval.md); reported.
-  const fresh2Path = `${ROOT}/eval/probes-fresh-2.json`;
-  if (existsSync(fresh2Path)) {
-    const cases = json(fresh2Path).cases;
+  // Fresh phrasings for the losses, frozen before a ranking test (docs/search-eval.md); reported as hit@3.
+  // probes-fresh-2.json is spent and prints on every run. probes-fresh-3.json prints only with --probes-fresh-3:
+  // its ship rule allows one run on main and one on the change, so no other run may show it.
+  const lossProbes = async (name) => {
+    const path = `${ROOT}/eval/${name}`;
+    if (!existsSync(path)) return;
+    const cases = json(path).cases;
     const hits = { book: 0, library: 0 };
+    const byBook = {};
+    const modeCount = {};
     const misses = [];
     for (const [q, id, want] of cases) {
       const p = parts.find((x) => x.book.id === id);
       if (!p) continue;
       const c = { q, kind: 'concept', expect: want };
       const place = {};
+      byBook[id] ??= { n: 0, book: 0, library: 0 };
+      byBook[id].n++;
       for (const [k, search, docs, book] of [['book', bookSearch(p), p.ownIdx.docs], ['library', allSearch, merged.index.docs, id]]) {
-        const { rows } = await search(q);
+        const { mode, rows } = await search(q);
+        modeCount[`${k} ${mode}`] = (modeCount[`${k} ${mode}`] || 0) + 1;
         const units = unitRanking(rows, docs, { tagged: Boolean(book) });
         const s = scoreCase(c, units, rows.length, book);
         hits[k] += s.hit3;
+        byBook[id][k] += s.hit3;
         place[k] = s.rr ? Math.round(1 / s.rr) : 'absent';
       }
       if (place.book === 'absent' || place.book > 3 || place.library === 'absent' || place.library > 3) misses.push(`${JSON.stringify(q)} -> ${id} ${want.join('|')}: book ${place.book}, library ${place.library}`);
     }
-    print(`Fresh phrasings for the losses (eval/probes-fresh-2.json), hit@3: book ${hits.book}/${cases.length}, library ${hits.library}/${cases.length}`);
+    print(`Fresh phrasings for the losses (eval/${name}), hit@3: book ${hits.book}/${cases.length}, library ${hits.library}/${cases.length}`);
+    if (name !== 'probes-fresh-2.json') {
+      print(`  by book: ${Object.entries(byBook).map(([id, b]) => `${id} book ${b.book}/${b.n}, library ${b.library}/${b.n}`).join('; ')}`);
+      print(`  search mode: ${Object.entries(modeCount).map(([k, n]) => `${k} ${n}`).join(', ')}`);
+    }
     if (flag('--verbose')) for (const m of misses) print(`  ${m}`);
-  }
+  };
+  await lossProbes('probes-fresh-2.json');
+  if (flag('--probes-fresh-3')) await lossProbes('probes-fresh-3.json');
   // Off-topic controls (gated): the unrelated questions show nothing, and the held-out answerable controls of the
   // experiment show something, on each reader surface (the books, Library "All", and each Library pill).
   const heldPath = `${ROOT}/eval/experiments/chapter-ranking/abstention-controls.json`;
