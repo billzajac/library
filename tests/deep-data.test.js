@@ -86,7 +86,7 @@ test('hubs: each book uses its own (chapter numbers collide); All uses none when
   const yHub = { ...b.deep, hub: [0, 0.9, 0] }, tHub = { ...a.deep, hub: [0, 0, 0] };
   const titles = (r) => r.rows.map(([d]) => index.docs[d].title);
   const m = mergeDeep(index, books, { tao: tHub, yijing: yHub });
-  assert.deepEqual(m.hub, { tao: tHub.hub, yijing: yHub.hub });
+  assert.deepEqual(m.hubs, { tao: tHub.hub, yijing: yHub.hub });
   assert.deepEqual(titles(await searchAllDeep(model, q, index, books, ctx({ tao: tHub, yijing: yHub }))), ['tao 1', 'tao 2', 'yijing 2', 'yijing 1'],
     'yijing 1 falls by its own hub; tao 1 keeps its score');
   assert.deepEqual(titles(await searchAllDeep(model, q, index, books, ctx({ tao: a.deep, yijing: yHub }))), ['yijing 1', 'tao 1', 'tao 2', 'yijing 2'],

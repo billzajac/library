@@ -16,23 +16,23 @@ export const DEEP_MB = 37;
 /**
  * The chapter vectors of the merged index. parts: loadBooks().parts ({ book, ix }); books: mergeBooks().books;
  * deeps: book id -> loadDeep() result (a book without one is missing). Returns { vecs, units, cutoff (by book),
- * hub (by book: its hub, or null), ids (books with vectors) }; units are 0 for the docs of a book without vectors.
+ * hubs (by book: its hub, or null; not `hub`, so chapterRank's default never takes it), ids (books with vectors) }; units are 0 for the docs of a book without vectors.
  * A hub stays by book: the two books share chapter numbers.
  */
 export function mergeDeep(index, books, deeps) {
   const vecs = new Int8Array(index.docs.length * DEEP_DIM);
   const units = new Array(index.docs.length).fill(0);
   const cutoff = {};
-  const hub = {};
+  const hubs = {};
   for (const [id, b] of Object.entries(books)) {
     const d = deeps[id];
     if (!d) continue;
     vecs.set(d.vecs, b.offset * DEEP_DIM);
     for (let i = 0; i < b.count; i++) units[b.offset + i] = d.units[i];
     cutoff[id] = d.cutoff;
-    hub[id] = d.hub || null;
+    hubs[id] = d.hub || null;
   }
-  return { vecs, units, cutoff, hub, ids: Object.keys(cutoff) };
+  return { vecs, units, cutoff, hubs, ids: Object.keys(cutoff) };
 }
 
 /**
@@ -42,7 +42,7 @@ export function mergeDeep(index, books, deeps) {
  * uses its own. Decided on each search, so a book added later (fillDeeps) counts.
  */
 export function hubsFor(merged, use) {
-  return use.every((id) => merged.hub?.[id]) ? Object.fromEntries(use.map((id) => [id, merged.hub[id]])) : null;
+  return use.every((id) => merged.hubs?.[id]) ? Object.fromEntries(use.map((id) => [id, merged.hubs[id]])) : null;
 }
 
 /** The texts and names of one book of the merged index: the corpus that routes a query on that book's pill. */
