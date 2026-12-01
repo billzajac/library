@@ -67,7 +67,7 @@ the next try does not repeat it.
 
 The eval reports `probes-fresh-2.json` as hit@3 on the book page and Library "All" (`--verbose` lists the misses).
 
-### The centred hub test (December 2026): a negative result
+### The centred hub test (December 2026): a negative result, shipped on Billy's decision
 
 The test is a per-book centred hub: each chapter's hub, less the mean hub of its book's chapters (the chapters
 with docs). On a book page the order is the same as with the raw hub. In Library "All", each book keeps its
@@ -130,9 +130,12 @@ shift, and Library still fell (19 to 15 of 40, against 16 for the raw hub). Thre
 raw and centred, probes-fresh-3) show no gain, by margins of 1 to 4 cases. In this data, a hub on these vectors
 does not help; a next try needs a different signal (a reranker, or new text in the chapters).
 
-The centred hub would have added 621 bytes to Yi Jing's `deep.json` (264 gzipped) and 776 to Tao's (299 gzipped).
-The code is on the local branch `search-hub` in book-of-changes and tao-of-power; the Library port is commit
-`e7e86c0`, reverted by `c75e266`.
+The centred hub adds 621 bytes to Yi Jing's `deep.json` (264 gzipped) and 776 to Tao's (299 gzipped).
+
+**Shipped anyway, on Billy's decision (2026-12-01).** After this record, Billy chose to ship the centred hub. The
+ship rule above still reads as failed; the golden gains are real and the held-out data show no net gain. The
+baseline was not updated: every gate passes against it. If a later change needs a clean comparison, the state
+before the hub is book-of-changes `5a4f001`, tao-of-power `50764fd`, and this repo before the Library port.
 
 
 ## What it runs
