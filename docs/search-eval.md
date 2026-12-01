@@ -120,10 +120,19 @@ hit@3 by loss on `probes-fresh-3.json` (4 phrasings each), main → centred:
 | giving something up to gain something | 2 → 2 | 2 → 2 |
 | staying humble when I succeed | 1 → 1 | 1 → 0 |
 
-Seven phrasings changed sides of the top 3, in both directions. The hub moves some chapters up and others
-down by about the same amount, so the golden gains (9 of 33) did not carry over to new phrasings. Three
-held-out tests (probes-fresh-2, raw and centred, and probes-fresh-3) now agree. A hub on these vectors is not a
-lead to try again; a next try needs a different signal (a reranker, or new text in the chapters).
+Seven phrasings changed sides of the top 3, in both directions (4 left, 3 came in). The hub moves some chapters
+up and others down by about the same amount, so the golden gains did not carry over to new phrasings. On the
+golden cases, the gain was 3 Yi Jing book cases at hit@3 (26 to 29 of 33: "falling apart", "going well", "slow
+and steady"), with no new golden miss; Library Tao hit@1 fell from 23 to 21 of 29.
+
+The 0.009 cross-book shift did not cause the Library drop on `probes-fresh-2.json`: the centred hub removes the
+shift, and Library still fell (19 to 15 of 40, against 16 for the raw hub). Three held-out runs (probes-fresh-2
+raw and centred, probes-fresh-3) show no gain, by margins of 1 to 4 cases. In this data, a hub on these vectors
+does not help; a next try needs a different signal (a reranker, or new text in the chapters).
+
+The centred hub would have added 621 bytes to Yi Jing's `deep.json` (264 gzipped) and 776 to Tao's (299 gzipped).
+The code is on the local branch `search-hub` in book-of-changes and tao-of-power; the Library port is commit
+`e7e86c0`, reverted by `c75e266`.
 
 
 ## What it runs
