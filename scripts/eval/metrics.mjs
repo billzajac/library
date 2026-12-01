@@ -26,23 +26,31 @@ export function unitRanking(results, docs, { tagged = false } = {}) {
 }
 
 /**
- * Scores of one case. c: { kind, expect }; units: unitRanking() (expect holds ids of the same form);
+ * Scores of one case. c: { kind, expect, aheadOf? }; units: unitRanking(). Pass book for tagged Library units;
  * shown: how many results showed. expect lists the good answers (best first, for the reader); any of them
  * is a hit. hit@k: a good answer is in the first k units. recall10: share of expect in the first 10.
  * rr: 1 / place of the first good answer anywhere in the list (0 when none shows).
- * A 'none' case passes when nothing shows; it has no retrieval scores.
+ * A 'none' case passes when nothing shows; it has no retrieval scores. A contrast also records whether its
+ * single target showed ahead of its rival, independently of hit@3.
  */
-export function scoreCase(c, units, shown) {
+export function scoreCase(c, units, shown, book) {
   if (c.kind === 'none') return { empty: shown === 0 ? 1 : 0, pass: shown === 0 };
+  const id = (u) => book ? `${book}:${u}` : u;
+  const expect = c.expect.map(id);
   const top = units.slice(0, 10);
-  const at = (k) => (units.slice(0, k).some((u) => c.expect.includes(u)) ? 1 : 0);
-  const first = units.findIndex((u) => c.expect.includes(u));
+  const at = (k) => (units.slice(0, k).some((u) => expect.includes(u)) ? 1 : 0);
+  const first = units.findIndex((u) => expect.includes(u));
   const s = {
     hit1: at(1), hit3: at(3), hit10: at(10),
-    recall10: c.expect.filter((u) => top.includes(u)).length / c.expect.length,
+    recall10: expect.filter((u) => top.includes(u)).length / expect.length,
     rr: first < 0 ? 0 : 1 / (first + 1),
   };
   s.pass = s.hit3 === 1;
+  if (c.aheadOf !== undefined) {
+    const targetRank = first + 1 || null;
+    const rivalRank = units.indexOf(id(c.aheadOf)) + 1 || null;
+    s.order = { targetRank, rivalRank, pass: targetRank !== null && (rivalRank === null || targetRank < rivalRank) };
+  }
   return s;
 }
 
@@ -60,7 +68,7 @@ const KINDS = new Set(['concept', 'literal', 'zh', 'none']);
 
 /**
  * Error messages for a golden file: empty query, bad kind, units outside 1..maxUnit or repeated, an expect on
- * a 'none' case.
+ * a 'none' case, or an ambiguous contrast.
  */
 export function validateGolden(cases, maxUnit) {
   const errors = [];
@@ -71,11 +79,17 @@ export function validateGolden(cases, maxUnit) {
     if (!KINDS.has(c?.kind)) errors.push(`${at}: kind must be one of ${[...KINDS].join(', ')}`);
     if (c?.kind === 'none') {
       if (c.expect !== undefined) errors.push(`${at}: a 'none' case has no expect`);
+      if (c.aheadOf !== undefined) errors.push(`${at}: a 'none' case has no aheadOf`);
       return;
     }
     if (!Array.isArray(c?.expect) || !c.expect.length) { errors.push(`${at}: expect needs at least one unit`); return; }
     for (const u of c.expect) if (!Number.isInteger(u) || u < 1 || u > maxUnit) errors.push(`${at}: unit ${u} is not in 1..${maxUnit}`);
     if (new Set(c.expect).size !== c.expect.length) errors.push(`${at}: a unit is repeated in expect`);
+    if (c.aheadOf !== undefined) {
+      if (c.expect.length !== 1) errors.push(`${at}: aheadOf requires exactly one expected unit`);
+      if (!Number.isInteger(c.aheadOf) || c.aheadOf < 1 || c.aheadOf > maxUnit) errors.push(`${at}: aheadOf must be a unit in 1..${maxUnit}`);
+      if (c.expect.includes(c.aheadOf)) errors.push(`${at}: aheadOf must differ from the expected unit`);
+    }
   });
   return errors;
 }

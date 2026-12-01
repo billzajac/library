@@ -45,6 +45,27 @@ test('scoreCase: a good answer past place 10 is no hit@10, but counts in rr', ()
   assert.equal(s.rr, 1 / 15);
 });
 
+test('scoreCase: a contrast needs its target in the shown results and ahead of its rival', () => {
+  const c = { kind: 'concept', expect: [35], aheadOf: 36 };
+  for (const [units, targetRank, rivalRank, pass] of [
+    [[8, 35, 36], 2, 3, true],
+    [[8, 36, 35], 3, 2, false],
+    [[35], 1, null, true],
+    [[36], null, 1, false],
+    [[], null, null, false],
+  ]) {
+    const s = scoreCase(c, units, units.length);
+    assert.deepEqual(s.order, { targetRank, rivalRank, pass }, JSON.stringify(units));
+  }
+  assert.equal(scoreCase(c, [36, 35], 2).hit3, 1, 'a top-three hit can fail the contrast');
+});
+
+test('scoreCase: same-number chapters from another book occupy ranks without satisfying the contrast', () => {
+  const c = { kind: 'concept', expect: [36], aheadOf: 35 };
+  const units = ['tao:36', 'tao:35', 'yijing:35', 'yijing:36'];
+  assert.deepEqual(scoreCase(c, units, 4, 'yijing').order, { targetRank: 4, rivalRank: 3, pass: false });
+});
+
 test('scoreCase and summarize: none cases pass only when nothing shows, and stay out of retrieval scores', () => {
   assert.equal(scoreCase({ kind: 'none' }, [], 0).pass, true);
   assert.equal(scoreCase({ kind: 'none' }, [], 2).pass, false);
@@ -73,6 +94,30 @@ test('the shipped golden files are valid', () => {
   for (const [file, max] of [['yijing', 64], ['tao', 81]]) {
     const cases = JSON.parse(readFileSync(new URL(`../eval/golden/${file}.json`, import.meta.url), 'utf8'));
     assert.deepEqual(validateGolden(cases, max), [], file);
+  }
+});
+
+test('the shipped Yi Jing cases require opposite chapter orders for hiding talent and seeking recognition', () => {
+  const cases = JSON.parse(readFileSync(new URL('../eval/golden/yijing.json', import.meta.url), 'utf8'));
+  for (const [q, target, rival] of [
+    ['hiding my talent in a bad situation', 36, 35],
+    ['how can I get my talent noticed?', 35, 36],
+  ]) {
+    const c = cases.find((c) => c.q === q);
+    assert.deepEqual(c?.expect, [target], q);
+    assert.equal(c.aheadOf, rival, q);
+  }
+});
+
+test('validateGolden: a contrast has one target and a different, in-range rival', () => {
+  const c = { q: 'a', kind: 'concept', expect: [35], aheadOf: 36 };
+  assert.deepEqual(validateGolden([c], 64), []);
+  for (const invalid of [
+    { ...c, expect: [35, 46] }, { ...c, aheadOf: 35 },
+    { ...c, aheadOf: 0 }, { ...c, aheadOf: 65 }, { ...c, aheadOf: '36' },
+    { q: 'a', kind: 'none', aheadOf: 36 },
+  ]) {
+    assert.ok(validateGolden([invalid], 64).length, JSON.stringify(invalid));
   }
 });
 

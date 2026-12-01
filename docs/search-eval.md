@@ -9,10 +9,10 @@ The eval needs the two book repos next to this one (`../book-of-changes`, `../ta
 search data built (`npm run build` in each book).
 
 ```sh
-npm run eval                # scores and the queries that miss the top 3
+npm run eval                # scores, top-three misses, and required chapter orders
 npm run eval -- --verbose   # also the Library misses that the book page has too
-npm run eval -- --check     # exit 1 when a score falls under eval/baseline.json
-npm run eval -- --update    # write a new baseline
+npm run eval -- --check     # check the baseline and each required chapter order
+npm run eval -- --update    # write a new baseline if the required chapter orders pass
 npm run eval -- --json      # scores only, as JSON
 ```
 
@@ -44,7 +44,7 @@ exports. Their `vecsHash` values are `17c305d8` for Yi Jing and `6eab876f` for T
 
 | Concept queries | Book page | Book page, words only | Library page |
 |---|---|---|---|
-| Yi Jing (32 queries) | 21 → 20 | 4 → 4 | 15 → 16 |
+| Yi Jing (33 queries) | 21 → 20 | 4 → 4 | 15 → 16 |
 | Tao (29 queries) | 23 → 22 | 9 → 9 | 19 → 20 |
 
 The baseline check flagged 12 scores. On both book pages, hit@3 fell past the two-point tolerance for
@@ -52,7 +52,35 @@ concept queries and for all answerable queries. In the Library, Yi Jing's hit@1,
 fell past the tolerance for both groups.
 
 For “hiding my talent in a bad situation”, the Yi Jing page and the Library previously showed hexagram 36
-(*Brightness Wounded*) first. After the refresh, it dropped out of both result lists.
+(*Brightness Wounded*) first. After the refresh, both pages omitted 35 and 36. For “how can I get my talent
+noticed?”, the book previously placed 35 (*Advancing*) at rank 30 behind 36 at rank 25. After the refresh,
+the book omitted 35 and still showed 36 at rank 25. The Library omitted both chapters for that query on
+both exports.
+
+### Offline ranking experiment
+
+With the refreshed exports, a local experiment encoded English documents and queries with
+[BGE-small-en-v1.5](https://huggingface.co/Xenova/bge-small-en-v1.5/tree/ea104dacec62c0de699686887e3f920caeb4f3e3).
+For eligible multiword queries it ranked each chapter by the mean score of its three closest documents
+(all available documents for chapters with fewer than three). Exact phrases, chapter names, and
+queries with fewer than two keywords used the existing search. Each query was encoded individually and document vectors used int8.
+
+| Query | Expected chapter | Book rank | Library rank |
+|---|---|---|---|
+| Hiding my talent in a bad situation | 36 | 2 | 4 |
+| How can I get my talent noticed? | 35 | 14 | 20 |
+
+The intended chapter also appeared ahead of its counterpart for 10 of 12 additional phrasings on each
+surface. Yi Jing concept hits in the top three rose from 20 to 26 of 33 in the book and from 16 to 22
+in the Library. Individual queries still lost ground. For “the tension finally eases,” the expected
+chapter fell from third to sixteenth in the book and from third to seventeenth in the Library.
+Within hexagram 35, the recognition query scored an exercise about doing one's work highest.
+Its second-highest match described the lord whose welcome at court opened the way for his advance.
+
+The trial ran locally against the exports. The candidate model file is 34.0 MB and the current one
+is 3.9 MB, before download compression. Phone performance is unmeasured. The prototype also returned
+40 results on both surfaces for “how do I reset my email password?” A reader needs an empty result
+when the books have no answer.
 
 ## The golden files
 
@@ -65,6 +93,9 @@ The golden files are `eval/golden/yijing.json` and `eval/golden/tao.json`. Each 
 - `kind`: `concept` (everyday words, not the book's words), `literal` (a phrase from the text), `zh`
   (Chinese), or `none` (nonsense, so the search must show nothing).
 - `expect`: every chapter that is a good answer, best first. Any of them counts as a hit.
+- An optional `aheadOf` names a rival chapter in the same book and requires exactly one chapter in `expect`.
+  For example, `"expect": [35], "aheadOf": 36` requires 35 to appear and to precede 36 whenever 36 appears.
+  The eval reports both ranks on the book and Library pages. The words-only run remains diagnostic.
 - `why`: the reason for the answer, so a reviewer can check it.
 
 Follow these rules when you add or change a case:
@@ -76,8 +107,8 @@ Follow these rules when you add or change a case:
 4. Keep a failing query. It shows where search is weak. Do not remove or relabel it to raise the score.
 5. When a real search gives a bad result, add it as a case.
 
-`npm test` checks that the golden files are valid. It does not run the eval, because CI does not have the
-book repos.
+`npm test` validates the golden files and exercises the CLI with a two-chapter fixture. Running the full
+eval requires the book repos.
 
 ## The baseline
 
@@ -86,16 +117,22 @@ book repos.
 - A score falls more than 2 points under the baseline.
 - A run, kind, or score is missing.
 - The number of cases changes.
+- A required chapter order fails on either reader page, even when the aggregate scores pass.
 
-After you add cases, or after a change that makes search better, run `--update` and commit the baseline in
-the same commit as the change. Do not use `--update` to accept a drop that you cannot explain.
+The recognition case extended the aggregate baseline using the pre-refresh Yi Jing export at `441996e`
+and Tao export at `216b576`. Those exports reproduced the previous baseline with the original queries.
+Adding a case while investigating a regression calls for rerunning the expanded queries against the same
+accepted exports. After a reviewed search improvement, `--update` records the new scores when the required
+orders pass. Keep the baseline with the change that explains it.
 
 ## Review this eval again
 
 Do a full review when the eval itself changes (`scripts/eval-search.mjs`, `scripts/eval/metrics.mjs`), and
 before a large change to search. The first review (2026-11-30) used these steps:
 
-1. Run `npm test` and `npm run eval -- --check`. Both must pass before the review.
+1. Run `npm test` and `npm run eval -- --check`. When adding coverage for an open search regression, record
+   the expected failing queries and ranks for each reader page alongside any aggregate drops. Keep these
+   results visible until search improves.
 2. Convene the review panel (astra, opus, kimi, flash) on the eval files. Use this focus: "Are the metrics
    correct? Are the golden labels right for each chapter? Does each run call the same search code as its page?"
 3. Check each finding against the code and the book text yourself. Fix the real ones.

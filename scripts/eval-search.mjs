@@ -3,8 +3,8 @@
 // Runs: each book with its own search code (what its page shows), the same without the meaning model
 // (words only: what the vectors add), and the Library page ("All") over both books with the Library's code.
 //   node scripts/eval-search.mjs [--yijing repo] [--tao repo] [--verbose] [--json] [--check | --update]
-// --check: exit 1 when a score falls more than TOLERANCE under eval/baseline.json, or a count changes.
-// --update: write the baseline. Exit 2: the book data or a golden file is bad. Messages go to stderr.
+// --check: exit 1 on a baseline regression or a failed required chapter order.
+// --update: write the baseline only if required chapter orders pass. Exit 2: bad book data or golden file.
 // Not part of npm test: the books live in the sibling repos (../book-of-changes, ../tao-of-power).
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -75,12 +75,13 @@ for (const { book, own, ownModel, ownIdx } of parts) {
 
 const report = {};
 const failures = [];
+const contrasts = [];
 for (const r of runs) {
   const scored = r.cases.map((c) => {
     const results = r.search(c.q);
     const units = unitRanking(results, r.docs, { tagged: Boolean(r.book) });
-    const want = r.book && c.expect ? { ...c, expect: c.expect.map((u) => `${r.book}:${u}`) } : c;
-    const s = scoreCase(want, units, results.length);
+    const s = scoreCase(c, units, results.length, r.book);
+    if (s.order && !r.extra) contrasts.push({ run: r.run, c, order: s.order });
     if (!s.pass && !r.extra) failures.push({ run: r.run, c, units: units.slice(0, 5), shown: results.length });
     return { c, s };
   });
@@ -111,14 +112,27 @@ else {
   }
 }
 
-const basePath = `${ROOT}/eval/baseline.json`;
-if (flag('--update')) {
-  writeFileSync(basePath, `${JSON.stringify(report, null, 2)}\n`);
-  console.error(`Wrote ${basePath}`);
+if (contrasts.length && (!flag('--json') || flag('--check') || flag('--update'))) {
+  const print = flag('--json') ? console.error : console.log;
+  print('Required chapter order (rank among distinct chapters shown):');
+  for (const { run, c, order } of contrasts) {
+    print(`  ${order.pass ? 'PASS' : 'FAIL'} ${run} ${JSON.stringify(c.q)}: target ${c.expect[0]} = ${order.targetRank ?? 'absent'}, rival ${c.aheadOf} = ${order.rivalRank ?? 'absent'}`);
+  }
 }
+
+const basePath = `${ROOT}/eval/baseline.json`;
 if (flag('--check')) {
   if (!existsSync(basePath)) fail('No eval/baseline.json: run with --update first.');
   const drops = compareBaseline(json(basePath), report, TOLERANCE);
-  if (drops.length) fail(`Scores fell under the baseline:\n  ${drops.join('\n  ')}`, 1);
-  console.error('No score fell under the baseline.');
+  if (drops.length) {
+    console.error(`Scores fell under the baseline:\n  ${drops.join('\n  ')}`);
+    process.exitCode = 1;
+  } else console.error('No score fell under the baseline.');
+}
+if ((flag('--check') || flag('--update')) && contrasts.some(({ order }) => !order.pass)) {
+  fail('Required chapter order failed.', 1);
+}
+if (flag('--update')) {
+  writeFileSync(basePath, `${JSON.stringify(report, null, 2)}\n`);
+  console.error(`Wrote ${basePath}`);
 }
