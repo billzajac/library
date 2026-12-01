@@ -1,8 +1,13 @@
 /* Trail (trail.js): the thing tapped blinks, and blinks again when the reader comes back to it. */
-.trail-blink { animation: trail-blink .7s ease 1; }
-@keyframes trail-blink { /* a ring only: the element keeps its own fill and corners */
+.trail-blink { animation: trail-blink 1.05s ease 1; }
+@keyframes trail-blink { /* three pulses, a ring only: the element keeps its own fill and corners */
+  0%, 33%, 66%, 100% { box-shadow: 0 0 0 3px transparent; }
+  16%, 50%, 83% { box-shadow: 0 0 0 3px var(--seal); }
+}
+.trail-tap { animation: trail-tap .36s ease 1; } /* the thing tapped: two quick pulses before what it opens shows */
+@keyframes trail-tap {
   0%, 50%, 100% { box-shadow: 0 0 0 3px transparent; }
-  18%, 70% { box-shadow: 0 0 0 3px var(--seal); }
+  25%, 75% { box-shadow: 0 0 0 3px var(--seal); }
 }
 .trail-mark { box-shadow: 0 0 0 3px var(--seal); }
-@media (forced-colors: active) { .trail-blink { animation: none; } .trail-blink, .trail-mark { outline: 2px solid Highlight; } }
+@media (forced-colors: active) { .trail-blink, .trail-tap { animation: none; } .trail-blink, .trail-tap, .trail-mark { outline: 2px solid Highlight; } }
