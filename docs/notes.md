@@ -16,6 +16,7 @@ This folder is not deployed. Only `site/` goes to library.tensor.group.
 - The Tao app is older and has its own copy of the same features. A fix in one app does not reach the other. When you fix a bug in the core, check the Tao app for the same bug.
 - The list of texts to come is in `~/code/book-of-changes/docs/TODO.md`.
 - Each app links back to the Library in its footer: "One book in the Tensor Group Library." goes on the line above the copyright (`app/index.html`). Do the same in a new app.
+- Trail: `app/js/core/trail.js` in book-of-changes is copied byte for byte to the Tao app (`app/js/trail.js`) and here (`site/trail.js`; glue in `site/trail-page.js`, loaded by `share.js`). Change it in book-of-changes and copy it; the drift tests fail until you do.
 - Deploys: a push to `main` deploys the Tao and Book of Changes apps (GitHub Actions, `.github/workflows/deploy.yml`). The Library has no workflow, so run `npm run deploy` here.
 
 ## Translation and content
