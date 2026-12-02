@@ -9,13 +9,13 @@ This folder is not deployed. Only `site/` goes to library.windupworkshop.com.
 |---|---|---|
 | Tao Te Ching · Tao of Power | `~/code/tao-of-power` (public, MIT) | tao.windupworkshop.com |
 | Book of Changes | `~/code/book-of-changes` (public, MIT) | yijing.windupworkshop.com |
-| Library (this hub) | `~/code/library` (public, MIT, `tensorgroup/library` on GitHub) | library.windupworkshop.com |
+| Library (this hub) | `~/code/library` (public, MIT, `billzajac/library` on GitHub) | library.windupworkshop.com |
 
 - Start a new app from the Book of Changes core, not from the Tao app. The core is text-agnostic (`app/js/core/`, `worker/`, `scripts/core/`). The text lives in a "text pack". `docs/template.md` in book-of-changes explains the split.
 - `scripts/check-core.mjs` fails when text-specific words get into the core. Keep it passing.
 - The Tao app is older and has its own copy of the same features. A fix in one app does not reach the other. When you fix a bug in the core, check the Tao app for the same bug.
 - The list of texts to come is in `~/code/book-of-changes/docs/TODO.md`.
-- Each app links back to the Library in its footer: "One book in the Tensor Group Library." goes on the line above the copyright (`app/index.html`). Do the same in a new app.
+- Link each reader footer to the Library and Windup Workshop in `app/index.html`.
 - Trail: `app/js/core/trail.js` in book-of-changes is copied byte for byte to the Tao app (`app/js/trail.js`) and here (`site/trail.js`; glue in `site/trail-page.js`, loaded by `share.js`). Change it in book-of-changes and copy it; the drift tests fail until you do.
 - Build in the footer: `build-stamp.js` (book-of-changes core, copied byte for byte) reads `/build.json`. The apps' CI writes it; here `npm run deploy` runs `scripts/build-stamp.mjs`, which writes no stamp when `site/` has changes not committed.
 - Deploys: a push to `main` deploys the Tao and Book of Changes apps (GitHub Actions, `.github/workflows/deploy.yml`). The Library has no workflow, so run `npm run deploy` here.
