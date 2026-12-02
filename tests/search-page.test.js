@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { queryFromHash, hashFor } from '../site/search/page.js';
 import { drawerContent } from '../site/search/drawer.js';
 
@@ -16,13 +17,14 @@ test('hashFor writes #q=', () => {
 });
 
 const doc = { type: 'passage', title: 'Passage 8', snippet: 'Water benefits.', href: '#/p/8', context: 'Chapter 8', label: 'Passage' };
-const book = { title: 'Tao Te Jing', origin: 'https://tao.tensor.group' };
+const books = JSON.parse(readFileSync(new URL('../site/search/books.json', import.meta.url), 'utf8'));
+const book = books.find(({ id }) => id === 'tao');
 
 test('drawerContent before the excerpt arrives', () => {
   const c = drawerContent(doc, book, null);
   assert.equal(c.text, 'Water benefits.');
   assert.equal(c.loading, true);
-  assert.equal(c.href, 'https://tao.tensor.group/#/p/8');
+  assert.equal(c.href, 'https://tao.windupworkshop.com/#/p/8');
   assert.equal(c.linkText, 'Read it in Tao Te Jing →');
   assert.equal(c.title, 'Passage 8');
   assert.equal(c.context, 'Chapter 8');
@@ -42,6 +44,6 @@ test('drawerContent with the excerpt', () => {
 });
 
 test('drawerContent: an href with a leading slash gives one slash after the origin', () => {
-  assert.equal(drawerContent({ ...doc, href: '/x' }, book, null).href, 'https://tao.tensor.group/x');
-  assert.equal(drawerContent({ ...doc, href: '#/p/8' }, book, null).href, 'https://tao.tensor.group/#/p/8');
+  assert.equal(drawerContent({ ...doc, href: '/x' }, book, null).href, 'https://tao.windupworkshop.com/x');
+  assert.equal(drawerContent({ ...doc, href: '#/p/8' }, book, null).href, 'https://tao.windupworkshop.com/#/p/8');
 });

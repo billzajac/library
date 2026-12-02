@@ -4,5 +4,8 @@
   "compatibility_date": "2026-11-01",
   // A static site: every request is a file from ./site. No Worker code.
   "assets": { "directory": "./site", "not_found_handling": "404-page" },
-  "routes": [{ "pattern": "library.tensor.group", "custom_domain": true }]
+  "routes": [
+    { "pattern": "library.windupworkshop.com", "custom_domain": true },
+    { "pattern": "library.tensor.group", "custom_domain": true }
+  ]
 }
