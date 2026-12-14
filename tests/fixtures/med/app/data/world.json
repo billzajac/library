@@ -1,0 +1,12 @@
+{"_sources":["ha-marcus"],"scope":"fixture","lines":[
+{"between":[1,2],"place":"granua","name":"Among the Quadi, on the Granua","readings":["closes book 1","heads book 2"],"ref":"2.1","note":"quadi"}],
+"phases":[
+{"id":"first","from":161,"to":180,"title":"The reign"},
+{"id":"after","from":180,"to":190,"title":"After Marcus"}],
+"events":[
+{"id":"war","from":170,"to":175,"order":1,"scope":"rome","region":"danube","place":["rome","carnuntum"],"title":"The war","happened":"A war was fought.","src":[{"id":"ha:marcus.1.5","quote":"x"}],"dateSrc":{"id":"ha:marcus.1.5","quote":"x"},"chapters":["1.3"]},
+{"id":"death","from":180,"to":180,"scope":"rome","region":"empire","place":"rome","title":"Marcus dies","happened":"He died.","src":[{"id":"ha:marcus.1.5"}]},
+{"id":"commodus","from":180,"to":180,"phase":"after","scope":"rome","region":"empire","place":"","title":"Commodus rules","happened":"He ruled.","src":[]},
+{"id":"daqin","from":166,"to":166,"approx":"both","dateBasis":"The chapter gives a Han year.","dateSrc":{"id":"hhs:118.10","quote":"y"},"scope":"world","region":"china","place":"","title":"Envoys from Daqin","happened":"Envoys came. In our reading, Daqin is the Roman world; the source does not say so.","src":[{"id":"hhs:118.10","quote":"z"}]},
+{"id":"xianbei","from":166,"to":166,"scope":"world","region":"steppe","place":"","title":"Xianbei raids","happened":"They raided.","src":[]},
+{"id":"huan","from":167,"to":168,"approx":"both","scope":"world","region":"china","place":"","title":"Huan dies","happened":"Huan died.","src":[]}]}

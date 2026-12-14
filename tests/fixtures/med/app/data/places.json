@@ -1,0 +1,5 @@
+{"_sources":["pleiades"],"licence":"CC BY 3.0 (Pleiades, https://pleiades.stoa.org/)","places":[
+{"id":"rome","name":"Rome","lat":41.89,"lon":12.492,"pleiades":423025},
+{"id":"carnuntum","name":"Carnuntum","lat":48.11,"lon":16.86,"pleiades":109010},
+{"id":"granua","name":"the Granua","lat":47.8,"lon":18.72,"approx":true,"basis":"The Granua is the Hron; we put the point where it meets the Danube."},
+{"id":"athens","name":"Athens","lat":37.97,"lon":23.72,"pleiades":579885}]}

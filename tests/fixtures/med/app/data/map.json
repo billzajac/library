@@ -1,0 +1,3 @@
+{"_sources":["ne-land"],"build":{"width":1000},"views":{
+"empire":{"window":[-10,50,24,57],"lat0":42,"scale":22.4272,"w":1000,"h":740.1,"land":"M0,0L10,10Z","rivers":[{"name":"Danube","d":"M1,1L2,2"}]},
+"wide":{"window":[-10,122,8,57],"lat0":35,"scale":9.2483,"w":1000,"h":453.2,"land":"M0,0L20,20Z","rivers":[]}}}

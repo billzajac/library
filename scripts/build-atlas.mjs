@@ -6,17 +6,20 @@
 //                    PLACES, RIVER_LABELS, DYNASTIES, BOOK tables in app/js/views/about.js
 //   book-of-changes: app/js/text/story.js (TIMELINE, PEOPLE, CREDITS, YI_STEPS, NAMES), app/js/text/art.js
 // Run it again after either app changes those files:
-//   node scripts/build-atlas.mjs [--tao ../tao-of-power] [--yi ../book-of-changes]
+//   node scripts/build-atlas.mjs [--tao ../tao-of-power] [--yi ../book-of-changes] [--med ../marcus]
+// The Meditations part reads app/data/{world,places,map,pages}.json of the Meditations app (read only): see scripts/atlas-med.mjs.
 // Script forms (oracle, bronze, seal) are vendored once by scripts/vendor-forms.py.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, statSync, renameSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, resolve, dirname, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { medAtlas } from './atlas-med.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return resolve(ROOT, i > 0 ? process.argv[i + 1] : d); };
 const TAO = arg('--tao', '../tao-of-power');
 const YI = arg('--yi', '../book-of-changes');
+const MED = arg('--med', '../marcus');
 const OUT = join(ROOT, 'site/atlas');
 const json = (p) => JSON.parse(readFileSync(p, 'utf8'));
 
@@ -234,13 +237,20 @@ const HERE = {
   tao: [[/on this site/g, 'in the Tao Te Jing app'], [/in this app/g, 'in the Tao Te Jing app']],
   yi: [[/that you read on this site/g, 'that the Yi Jing app translates'], [/You can see it on the Browse page\./g, 'The Yi Jing app’s Browse page shows it.'],
     [/Try it under Binary and logic\./g, 'The Yi Jing app’s About page lets you try it.'], [/The notes on this site quote/g, 'The Yi Jing app’s notes quote'],
-    [/The painting on the Cast page shows him\./g, 'A painting of him is in the gallery below.'], [/the one this site quotes/g, 'the one the Yi Jing app quotes']],
+    [/Follow the circle on the Browse page/g, 'Follow the circle on the Yi Jing app’s Browse page'], [/The painting on the Cast page shows him\./g, 'A painting of him is in the gallery below.'], [/the one this site quotes/g, 'the one the Yi Jing app quotes']],
 };
 const here = (t, str) => HERE[t].reduce((x, [re, to]) => x.replace(re, to), str);
 for (const e of eras) { e.note = here('tao', e.note); for (const t of e.tao) t.text = here('tao', t.text); }
 for (const e of yiEvents) { e.book = here('yi', e.book); e.more = here('yi', e.more); }
 for (const p of people) p.story = here('yi', p.story);
-const leftover = JSON.stringify([eras, yiEvents, people]).match(/[^."]{0,40}(this site|this app|on the Browse page|the Cast page)[^."]{0,20}/g);
+// ---- Meditations -------------------------------------------------------------------------------------------------
+const git = (...a) => execFileSync('git', ['-C', MED, ...a], { encoding: 'utf8' }).trim();
+const medCommit = git('rev-parse', 'HEAD');
+const medDirty = git('status', '--porcelain') !== '';
+if (medDirty) console.warn(`WARNING: ${MED} has uncommitted changes; atlas.json records commit ${medCommit.slice(0, 7)} but reads the working files.`);
+const med = await medAtlas(MED, { commit: medCommit, dirty: medDirty });
+
+const leftover = JSON.stringify([eras, yiEvents, people, med.made]).match(/[^."]{0,40}(this site|this app|this page|on the Browse page|the Cast page)[^."]{0,20}/g);
 if (leftover) throw new Error(`still points at "this site": ${leftover.join(' | ')}`);
 
 const data = {
@@ -248,7 +258,8 @@ const data = {
   map: { ...map, places, rivers: map.rivers, riverLabels: RIVER_LABELS },
   eras, yiEvents, people, works: [...works.values()].sort((a, b) => (a.year ?? Infinity) - (b.year ?? Infinity) || a.title.localeCompare(b.title)), chars, art,
   yiNames: story.NAMES,
+  med,
 };
 mkdirSync(join(OUT, 'data'), { recursive: true });
 writeFileSync(join(OUT, 'data/atlas.json'), JSON.stringify(data));
-console.log(`atlas.json: ${eras.length} eras, ${yiEvents.length} Yi events, ${people.length} people, ${works.size} works, ${chars.length} characters, ${art.length} pictures, ${places.length} places`);
+console.log(`atlas.json: ${eras.length} eras, ${yiEvents.length} Yi events, ${people.length} people, ${works.size} works, ${chars.length} characters, ${art.length} pictures, ${places.length} places, ${med.places.length} Roman places, ${Object.keys(med.events).length} events`);
