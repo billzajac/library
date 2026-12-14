@@ -17,8 +17,8 @@ export function unitRanking(results, docs, { tagged = false } = {}) {
   const out = [];
   for (const [d] of results) {
     const doc = docs[d];
-    // A doc with no unit in its key (a Greek word of Meditations) counts as the first unit it links to.
-    const u = unitOf(doc.key) ?? (Array.isArray(doc.units) && doc.units.length ? unitOf(doc.units[0]) : null);
+    // A doc with no unit in its key (a Greek word of Meditations) counts as the first (lowest) unit it links to.
+    const u = unitOf(doc.key) ?? (Array.isArray(doc.units) ? doc.units.map(unitOf).find((x) => x != null) ?? null : null);
     if (u == null) continue;
     const id = tagged ? `${doc.book}:${u}` : u;
     if (!out.includes(id)) out.push(id);
@@ -124,10 +124,10 @@ export function compareBaseline(base, report, tol = 0.02) {
 }
 
 /**
- * The off-topic gate of one reader surface: every held-out answerable question shows results (kept of total),
- * and no unrelated question shows any, except the ones on that surface's known list (docs/search-eval.md).
- * shown: the unrelated questions that showed results.
+ * The off-topic gate of one reader surface: no unrelated question shows results (shown: those that did), and every
+ * held-out answerable question shows some (empty: those that did not), except the ones on that surface's known
+ * list (known.empty, docs/search-eval.md).
  */
-export function offTopicPass(shown, kept, total, known = []) {
-  return kept === total && shown.every((q) => known.includes(q));
+export function offTopicPass(shown, empty, known = {}) {
+  return shown.length === 0 && empty.every((q) => (known.empty || []).includes(q));
 }

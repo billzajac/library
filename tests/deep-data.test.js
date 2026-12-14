@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadModel, loadIndex, bytesHash } from '../site/search/core.js';
 import { mergeBooks } from '../site/search/data.js';
-import { mergeDeep, searchAllDeep, fillDeeps } from '../site/search/deep-data.js';
+import { mergeDeep, searchAllDeep, fillDeeps, routeCorpus } from '../site/search/deep-data.js';
 import { DEEP_DIM, toInt8, fnv, textHash } from '../site/search/deep.js';
 
 const dir = new URL('../site/model/', import.meta.url);
@@ -99,7 +99,7 @@ test('hubs: each book uses its own (chapter numbers collide); All uses none when
   assert.deepEqual(titles(await searchAllDeep(model, q, index, books, later)), ['tao 1', 'tao 2', 'yijing 2', 'yijing 1'], 'a book added later counts');
 });
 
-test('chapter search in All keeps parallel docs: the book\'s hub counts them', async () => {
+test('chapter search in All keeps parallel docs: a parallel scores only its own book\'s chapter', async () => {
   const p = book('meditations', [0, 1.4]);
   p.part.ix.docs[0].type = 'parallel';
   p.part.idx = loadIndex(p.part.ix, p.part.vecs);
@@ -121,4 +121,50 @@ test('a book that books.json lists with hub: false ranks with a zero hub; the ot
   assert.deepEqual(titles(await searchAllDeep(model, q, off.index, off.books, c)), ['yijing 1', 'tao 2', 'yijing 2', 'tao 1'],
     'tao 1 falls by its hub; yijing 1 keeps its score');
   assert.equal(mergeBooks([a.part]).books.tao.hub, undefined, 'no flag: the book\'s own hub');
+});
+
+test('a pill takes the highest cut-off of the books with vectors, as All does', async () => {
+  const off = { ...ctx({ tao: a.deep, yijing: b.deep }), direction: unit(Math.PI) };
+  off.merged.cutoff = { tao: 1.5, yijing: 0.5 };
+  assert.equal((await searchAllDeep(model, q, index, books, off, { book: 'yijing' })).mode, 'empty', 'yijing\'s own 0.5 does not let it pass');
+  off.merged.cutoff = { tao: 0.5, yijing: 0.5 };
+  assert.equal((await searchAllDeep(model, q, index, books, off, { book: 'yijing' })).mode, 'deep');
+});
+
+test('All routes on the docs that take part in it: a quote found only in a parallel doc goes to chapter search', async () => {
+  const p = book('meditations', [0, 1.4]);
+  p.part.ix.docs[0].type = 'parallel';
+  p.part.ix.text[0] = 'the one who is not angry';
+  p.part.idx = loadIndex(p.part.ix, p.part.vecs);
+  const m = mergeBooks([a.part, p.part]);
+  const c = { encode: async () => unit(0), direction: unit(0), deeps: {}, merged: mergeDeep(m.index, m.books, { tao: a.deep, meditations: p.deep }) };
+  const quote = 'the one who is not angry';
+  assert.equal((await searchAllDeep(model, quote, m.index, m.books, c)).mode, 'deep');
+  assert.equal((await searchAllDeep(model, quote, m.index, m.books, c, { book: 'meditations' })).mode, 'static', 'the pill keeps word search for its own quote');
+  assert.ok(!routeCorpus(m.index, m.books, null).texts.includes(quote));
+  assert.ok(routeCorpus(m.index, m.books, 'meditations').texts.includes(quote));
+});
+
+test('fillDeeps: an older call that ends after a newer one does not overwrite the newer merge', async () => {
+  const early = mergeBooks([b.part]);
+  const c = { encode: async () => unit(0), direction: unit(0), sha256: 'm', deeps: { yijing: b.deep }, merged: mergeDeep(early.index, early.books, { yijing: b.deep }) };
+  const dj = (d, part) => ({ v: 1, dim: DEEP_DIM, count: 2, vecsHash: part.ix.vecsHash, textHash: textHash(part.ix), deepHash: fnv(d.vecs.buffer), modelSha: 'm', units: d.units, cutoff: d.cutoff, enabled: true });
+  let release;
+  const slow = new Promise((r) => { release = r; });
+  const older = mergeBooks([a.part, b.part]);
+  let current = older;
+  const oldFetch = async (url) => { await slow; return { ok: true, json: async () => dj(a.deep, a.part), arrayBuffer: async () => a.deep.vecs.buffer.slice(0) }; };
+  const first = fillDeeps(c, { ...older, parts: [a.part, b.part] }, { fetchFn: oldFetch, current: () => current === older });
+  // A newer load arrives (a third book would move the offsets again); its fill ends first.
+  const newer = mergeBooks([b.part, a.part]);
+  current = newer;
+  const newFetch = async () => ({ ok: true, json: async () => dj(a.deep, a.part), arrayBuffer: async () => a.deep.vecs.buffer.slice(0) });
+  await fillDeeps(c, { ...newer, parts: [b.part, a.part] }, { fetchFn: newFetch, current: () => current === newer });
+  assert.deepEqual(c.merged.units, [1, 2, 1, 2]);
+  const want = [...c.merged.vecs];
+  assert.equal(newer.books.yijing.offset, 0);
+  release();
+  await first;
+  assert.deepEqual([...c.merged.vecs], want, 'the older call did not merge on its stale index');
+  assert.equal(c.merged.ids.includes('tao'), true);
 });

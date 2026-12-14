@@ -5,7 +5,7 @@
 // else every book stays on word search, because the two kinds of score do not compare. The same holds for the hub
 // scores (deep.js chapterRank): "All" takes them off for every book when one book has none.
 import { keywords, knowsAWord, searchResults, tokenize } from './core.js';
-import { searchAll } from './data.js';
+import { searchAll, inAll } from './data.js';
 import {
   DEEP_DIM, DEEP_LIMIT, QUERY_PREFIX, routeDeep, chapterRank, mergeChapters, gateAccepts, loadDeep, loadChunks, makeEncoder, fnv,
 } from './deep.js';
@@ -16,8 +16,9 @@ export const DEEP_MB = 37;
 /**
  * The chapter vectors of the merged index. parts: loadBooks().parts ({ book, ix }); books: mergeBooks().books;
  * deeps: book id -> loadDeep() result (a book without one is missing). Returns { vecs, units, cutoff (by book),
- * hubs (by book: its hub, or null; not `hub`, so chapterRank's default never takes it), ids (books with vectors) }; units are 0 for the docs of a book without vectors.
- * A hub stays by book: the two books share chapter numbers.
+ * hubs (by book: its hub, a zero hub for a book with "hub": false, or null; not `hub`, so chapterRank's default never
+ * takes it), ids (books with vectors) }; units are 0 for the docs of a book without vectors.
+ * A hub stays by book: the books share chapter numbers.
  */
 export function mergeDeep(index, books, deeps) {
   const vecs = new Int8Array(index.docs.length * DEEP_DIM);
@@ -50,20 +51,37 @@ export function hubsFor(merged, use) {
 /** The texts and names of one book of the merged index: the corpus that routes a query on that book's pill. */
 export const corpus = (index, b) => ({ texts: index.texts.slice(b.offset, b.offset + b.count), names: index.names.slice(b.offset, b.offset + b.count) });
 
+const allCorpora = new WeakMap();
+/**
+ * The corpus that routes query q (routeDeep): a pill's book (corpus), or for "All" (book null) the docs that take
+ * part in word search there (data.js inAll). A quote found only in a parallel doc then goes to chapter search:
+ * word search under "All" would drop that doc. Kept per index.
+ */
+export function routeCorpus(index, books, book) {
+  if (book) return corpus(index, books[book]);
+  let c = allCorpora.get(index);
+  if (!c) {
+    const keep = index.docs.map((d) => inAll(d));
+    c = { texts: index.texts.filter((_, d) => keep[d]), names: index.names.filter((_, d) => keep[d]) };
+    allCorpora.set(index, c);
+  }
+  return c;
+}
+
 /**
  * The results of the Library page for q: { mode, rows }, as searchDeep in the books.
  * book: null for "All", else one book's id (its pill). ctx: { encode, direction, merged: mergeDeep() } or null.
  * - "All" goes to chapter search when every book of the index has vectors (merged.ids) and routeDeep says so on
  *   the merged index; each book keeps up to 10 chapters (mergeChapters), 40 in all. NOT_IN_ALL docs (data.js) stay
- *   in chapter search: the book's hub counts them. Hubs: hubsFor(). The off-topic filter uses the best doc over the
- *   books of the surface and the highest cut-off of those books (a pill: its own book's).
+ *   in chapter search (data.js NOT_IN_ALL says why). Hubs: hubsFor(). The off-topic filter uses the best doc over the
+ *   books of the surface and the highest cut-off of all the books with vectors (on a pill too).
  * - A book's pill goes to chapter search when that book has vectors and routeDeep says so on that book.
  * - Else word search: searchAll() for "All", searchResults() for a pill.
  */
 export async function searchAllDeep(model, q, index, books, ctx, { book = null } = {}) {
   const ids = Object.keys(books);
   const ready = ctx && (book ? ctx.merged.ids.includes(book) : ids.every((id) => ctx.merged.ids.includes(id)));
-  const routed = ready && routeDeep(q, book ? corpus(index, books[book]) : index, { keywords, knowsAWord }, model);
+  const routed = ready && routeDeep(q, routeCorpus(index, books, book), { keywords, knowsAWord }, model);
   if (!routed) {
     return { mode: 'static', rows: book ? searchResults(model, q, index, { filter: (d) => index.docs[d].book === book }) : searchAll(model, q, index, ids) };
   }
@@ -72,10 +90,11 @@ export async function searchAllDeep(model, q, index, books, ctx, { book = null }
   const hubs = hubsFor(ctx.merged, use);
   const lists = use.map((id) => [id, chapterRank(qv, ctx.merged, { filter: (d) => index.docs[d].book === id, hub: hubs?.[id] ?? null })]);
   const best = Math.max(...lists.flatMap(([, rows]) => rows.map((r) => r[2])));
-  // A pill keeps its own book's cut-off, as on the book's page. The highest cut-off (that of "All") emptied the
-  // Meditations pill for "How do you set a fair limit when someone asks too much?" (best 0.619) to stop "recipe
-  // for banana bread without eggs" (0.618): no cut-off parts them (docs/search-eval.md, 2026-12-14).
-  const cutoff = Math.max(...use.map((id) => ctx.merged.cutoff[id]));
+  // Every surface takes the highest cut-off of the books with vectors. A book's own cut-off is the best score of the
+  // calibration's off-topic questions in it; a book of everyday life (bread in the oven, a bath) reaches more for
+  // other everyday questions. On its own cut-off the Meditations pill showed 3 of 10 off-topic questions; on this
+  // one it shows none and empties 1 of 60 answerable ones (docs/search-eval.md, 2026-12-14).
+  const cutoff = Math.max(...ctx.merged.ids.map((id) => ctx.merged.cutoff[id]));
   if (!gateAccepts(qv, ctx.direction, best, cutoff)) return { mode: 'empty', rows: [] };
   const rows = book ? lists[0][1].slice(0, DEEP_LIMIT) : mergeChapters(lists);
   return { mode: 'deep', rows: rows.map(([d, s]) => [d, s, 'chapter']) };
@@ -148,9 +167,12 @@ export async function loadDeepSearch(data, { fetchFn = (...a) => fetch(...a), on
  * After a retry loaded more books: fetch the vectors of the books that have none yet, and merge again on the new
  * index (its offsets moved). Changes ctx in place.
  */
-export async function fillDeeps(ctx, data, { fetchFn = (...a) => fetch(...a) } = {}) {
+export async function fillDeeps(ctx, data, { fetchFn = (...a) => fetch(...a), current = () => true } = {}) {
   const missing = data.parts.filter((p) => !ctx.deeps[p.book.id]);
   if (missing.length) Object.assign(ctx.deeps, (await bookDeeps(missing, ctx.sha256, getter(fetchFn, DEEP_BOOK_TIMEOUT))).deeps);
+  // With three books two retries can overlap. When a newer load came meanwhile (current() is false), this call
+  // keeps the vectors it fetched and leaves the merge to the newer call: this index has stale offsets.
+  if (!current()) return ctx;
   ctx.merged = mergeDeep(data.index, data.books, ctx.deeps);
   return ctx;
 }

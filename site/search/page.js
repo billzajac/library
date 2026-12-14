@@ -2,7 +2,7 @@
 import { searchResults, keywords, knowsAWord } from './core.js';
 import { loadModel, loadBooks, loadExcerpts, searchAll } from './data.js';
 import { routeDeep, deepSupported } from './deep.js';
-import { searchAllDeep, loadDeepSearch, fillDeeps, deepCachedHttp, mergeDeep, corpus, DEEP_MB } from './deep-data.js';
+import { searchAllDeep, loadDeepSearch, fillDeeps, deepCachedHttp, mergeDeep, routeCorpus, DEEP_MB } from './deep-data.js';
 
 /** localStorage: 'on' once the reader asked for chapter search; it then loads on its own. */
 export const DEEP_KEY = 'search.deep';
@@ -169,7 +169,7 @@ async function start() {
       if (deep) {
         const ctx = deep;
         ctx.merged = mergeDeep(b.index, b.books, ctx.deeps);
-        fillDeeps(ctx, b).then(() => { if (deep === ctx && data === b) run({ again: false }); }).catch(() => {});
+        fillDeeps(ctx, b, { current: () => data === b }).then(() => { if (deep === ctx && data === b) run({ again: false }); }).catch(() => {});
       }
       run({ again: false });
     }).catch(() => { retrying = null; }); // a failed retry may run again on the next search
@@ -234,7 +234,7 @@ async function start() {
       return;
     }
     // A pill of a book that did not load searches nothing of its own: no offer there.
-    if (!deep && (!book || data.books[book]) && routeDeep(q, book ? corpus(data.index, data.books[book]) : data.index, { keywords, knowsAWord }, model)) {
+    if (!deep && (!book || data.books[book]) && routeDeep(q, routeCorpus(data.index, data.books, book || null), { keywords, knowsAWord }, model)) {
       cardShown = true;
       if (deepState === 'off' && deepWanted()) {
         // Asked for on an earlier visit: load it when the browser still holds it; else ask again before 37 MB.

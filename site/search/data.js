@@ -139,13 +139,14 @@ export async function loadModel({ fetchFn = (...a) => fetch(...a), timeout = MOD
 }
 
 /**
- * Doc types that word search under "All" leaves out; a book's pill keeps them, and chapter search keeps them (the
- * book's hub counts them: deep-data.js). A parallel doc of Meditations ("4.3 and Daodejing 60")
+ * Doc types that word search under "All" leaves out; a book's pill keeps them. Chapter search keeps them: there a
+ * parallel doc only scores its own chapter of Meditations, which ranks in the book's own list (mergeChapters), so it
+ * takes no other book's place. A parallel doc of Meditations ("4.3 and Daodejing 60")
  * quotes a chapter of another book of the Library. Under "All" that book's own chapter answers, and the quote took
  * its place: with it, the Library's literal recall@10 fell from 100 to 88 (Yi Jing) and to 92 (Tao) (2026-12-14).
  */
 export const NOT_IN_ALL = new Set(['parallel']);
-/** True when doc d of the merged index takes part in "All". */
+/** True when a doc of the merged index takes part in word search under "All". */
 export const inAll = (doc) => !NOT_IN_ALL.has(doc.type);
 
 /** Under "All", each book keeps at least this many places (or all its results, when it has fewer). */

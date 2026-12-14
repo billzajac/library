@@ -271,3 +271,13 @@ test('searchAll leaves out parallel docs (a quote of another book of the Library
   const pill = searchResults(model, 'small fish', index, { filter: (d) => index.docs[d].book === 'meditations' });
   assert.ok(pill.some(([d]) => index.docs[d].type === 'parallel'), 'the pill keeps it');
 });
+
+test('loadBooks keeps a book\'s "hub": false through a retry with have', async () => {
+  const list = [LIST[0], { ...LIST[1], hub: false }];
+  const books = [tao(), yi()];
+  const first = await loadBooks(list, { fetchFn: fakeFetch(books, { fail: 'tao' }) });
+  assert.equal(first.books.yijing.hub, false);
+  const again = await loadBooks(list, { fetchFn: fakeFetch(books), have: first.parts });
+  assert.equal(again.books.yijing.hub, false, 'the kept part still holds the flag');
+  assert.equal(again.books.tao.hub, undefined);
+});

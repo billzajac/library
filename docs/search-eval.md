@@ -35,8 +35,8 @@ The report adds four sections. None of them is in the baseline.
 - **Required chapter order without the download:** the four orders on word and static-meaning search.
 - **Fresh phrasings:** `eval/probes-fresh.json`, ten phrasings written before the first run of the shipped code.
 - **Off-topic controls:** the unrelated questions of `eval/probes-fresh.json` and the 48 held-out answerable
-  controls of the experiment. `--check` fails when an unrelated question shows results on a reader surface, or
-  when an answerable control shows none.
+  controls of the experiment. `--check` fails when an unrelated question shows results on a chapter-search reader
+  surface, or when an answerable control shows none (except the `KNOWN` entries, see "Meditations joins the Library").
 
 ### The losses after chapter search (December 2026): a negative result
 
@@ -141,27 +141,45 @@ before the hub is book-of-changes `5a4f001`, tao-of-power `50764fd`, and this re
 ### Meditations joins the Library (2026-12-14)
 
 Meditations is the third book of the search. Its page has word search only, so the eval runs its own page that
-way (`BOOKS` `wordsOnly`), and the Library runs use its chapter vectors. Four changes came with it. Each number
+way (`BOOKS` `wordsOnly`), and the Library runs use its chapter vectors. Seven changes came with it. Each number
 below compares main (two books) with three books, on chapter search unless the line says otherwise.
 
 1. **Parallel docs leave word search under "All".** A Meditations parallel doc ("4.3 and Daodejing 60") quotes
    a chapter of another book. Under "All" it took that chapter's place: literal recall@10 fell from 100 to 88
    (Yi Jing) and to 92 (Tao). With `NOT_IN_ALL` (`data.js`) it is 100 for both. A pill keeps the parallels.
-   Chapter search keeps them too, because the book's hub counts them.
+   Chapter search keeps them: there a parallel doc scores only its own Meditations chapter, which ranks in
+   Meditations' own list, so it takes no other book's place.
 2. **No hub for Meditations** (`"hub": false` in `books.json`: a zero hub). The Meditations hub spreads 3 to 4
    times wider than the other two (standard deviation 0.018, against 0.004 for Tao and 0.006 for Yi Jing). Its
    chapters with many notes are the famous ones, and the hub moves them down: 2.1 has +0.040. On the 12 concept
    cases of `eval/golden/meditations.json` (written before any run), the pill gave hit@1 4 → 8 and hit@10 10 →
    12 without the hub, and no case fell. In "All", Meditations concept hit@3 went 50 → 67 and hit@10 67 → 92.
-   For Yi Jing, hit@3 went 70 → 73. For Tao, hit@3 went 90 → 86 (one case). `probes-fresh-2.json` stayed 15/40.
-3. **The pill keeps its own cut-off.** "recipe for banana bread without eggs" (best 0.618) and "best way to
-   unclog a kitchen sink" show results on the Meditations pill. The highest cut-off of the books (0.633, as "All"
-   uses) hides them, and also hides "How do you set a fair limit when someone asks too much?" (0.619), a held-out
-   answerable control. No cut-off parts them. An empty pill says only "Nothing close", so a lost answer costs the
-   reader more than Marcus 4.30 ("Without a Tunic") for a bread recipe. The two questions are on the surface's known
-   list (`KNOWN_SHOWN`); any other unrelated question that shows fails the gate. "All" shows neither.
+   For Yi Jing, hit@3 went 70 → 73. For Tao, hit@3 went 90 → 86 (one case). `probes-fresh-2.json` stayed 15/40;
+   it holds Tao and Yi Jing phrasings only, so it measures the cost to those two books, not Meditations.
+3. **Every pill takes the highest cut-off of the books, as "All" does.** A book's own cut-off is the best score
+   of the calibration's off-topic questions in it. Meditations is about everyday life (bread in the oven, a bath),
+   so other everyday questions reach more there: on its own cut-off (0.592), its pill showed 3 of 10 off-topic
+   questions ("best way to unclog a kitchen sink" 0.598, "recipe for banana bread without eggs" 0.618, and the
+   golden "javascript promise rejected error"). On the highest cut-off (Tao's, 0.633) it shows none of them and
+   leaves 1 of 60 answerable questions empty: "How do you set a fair limit when someone asks too much?" (0.619).
+   A cut-off between 0.6184 and 0.6189 would part the two, and it would be fit to these controls, so it is not used.
+   The Tao and Yi Jing pills give the same scores as before. The empty question is on the surface's known list
+   (`KNOWN` in `scripts/eval-search.mjs`); any other empty answerable question fails the gate, and the eval says
+   when a known one shows results again.
 4. **The eval counts a Greek word.** A Greek word doc has its lemma as its key and its chapters in `units`; the
-   metrics count its first unit (`unitRanking`). Before, "ἀόργητος" read as a miss although the word showed.
+   metrics count its first valid unit (`unitRanking`). Before, "ἀόργητος" read as a miss although the word
+   showed. 1313 of the 3101 Greek docs link to more than one chapter, so a golden case that wants a later chapter
+   of such a word counts the word as a miss: the literal scores of Meditations are a lower bound.
+5. **The Meditations page is not an off-topic surface.** Its page has word search only (`wordsOnly`), and word
+   search shows something for nearly every question on every book's page before the download (Tao shows 7 to 40
+   results for each of the 8 unrelated questions). The gate stays on every chapter-search surface. If the
+   Meditations page gets chapter search, remove `wordsOnly`, so the eval measures what readers get. The eval stops
+   when a book has no paired chapter vectors for the Library (unless its deep.json turns them off): "All" would
+   then run word search for every book.
+6. **A pill run.** `pill/<book>` scores each golden case on that book's pill with the Library's chapter search.
+   It is in the baseline, so the reason for item 2 has a gate.
+7. **"All" routes on its own docs.** The test that keeps a quote on word search (`routeDeep`) reads only the docs
+   that word search under "All" uses (`routeCorpus`). A quote found only in a parallel doc goes to chapter search.
 
 **What a third book costs the other two.** Library Tao concept hit@3 falls from 97 to 86, and Yi Jing from 79 to
 73. The new misses are fair answers from Marcus. In four of the five, the wanted chapter stays at place 4 or 5:
@@ -181,13 +199,14 @@ holds these scores. Tested and not shipped, on the golden cases: a fixed offset 
 
 ## What it runs
 
-Each golden query runs three ways:
+Each golden query runs four ways:
 
 | Run | What it measures |
 |---|---|
-| `yijing`, `tao` | The book's own search code on its own index: what the book's search page shows. |
-| `yijing:words`, `tao:words` | The same, without the meaning model. The difference shows what the model adds. |
-| `library/yijing`, `library/tao` | The Library page ("All") over both books. A chapter of the other book holds its place in the list but is never a hit. |
+| `yijing`, `tao`, `meditations` | The book's own search code on its own index: what the book's search page shows (Meditations: word search only). |
+| `yijing:words`, `tao:words`, `meditations:words` | The same, without the meaning model. The difference shows what the model adds. |
+| `library/<book>` | The Library page ("All") over all the books. A chapter of another book holds its place in the list but is never a hit. |
+| `pill/<book>` | The book's pill on the Library page. |
 
 ## How to read the scores
 
@@ -262,7 +281,7 @@ counts and the separate check against the accepted baseline from pinned Git revi
 
 ## The golden files
 
-The golden files are `eval/golden/yijing.json` and `eval/golden/tao.json`. Each case looks like this:
+The golden files are `eval/golden/yijing.json`, `eval/golden/tao.json` and `eval/golden/meditations.json`. Each case looks like this:
 
 ```json
 { "q": "carrying more than I can bear", "kind": "concept", "expect": [28], "why": "Great Exceeding: the ridgepole sags" }

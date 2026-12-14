@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // Search eval: runs the golden queries (eval/golden/<book>.json) and prints scores per run and kind.
 // Runs: each book with its own search code (what its page shows), the same without the meaning model
-// (words only: what the vectors add), and the Library page ("All") over both books with the Library's code.
+// (words only: what the vectors add), the Library page ("All") over all the books with the Library's code, and each
+// book's pill on the Library page.
 //   node scripts/eval-search.mjs [--yijing repo] [--tao repo] [--meditations repo] [--verbose] [--json] [--static] [--probes-fresh-3] [--check | --update]
 // Chapter search: a book run calls the book's own searchDeep() with its chapter vectors and model (as a reader
 // sees it after tapping Download); a Library run calls searchAllDeep(). --static: word and static-meaning search
 // only (as a reader sees it before the download). The report also prints the four orders without the download,
 // the fresh phrasings (eval/probes-fresh.json), and the off-topic controls; --check fails when an unrelated
-// question shows results or a held-out answerable control shows none on a surface.
+// question shows results or a held-out answerable control shows none on a chapter-search surface (KNOWN lists the
+// accepted exceptions).
 // --check: exit 1 on a baseline regression or a failed required chapter order.
 // --update: write the baseline only if required chapter orders pass. Exit 2: bad book data or golden file.
 // Not part of npm test: the books live in the sibling repos (../book-of-changes, ../tao-of-power, ../marcus).
@@ -15,7 +17,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { loadModel, loadIndex, MODEL } from '../site/search/core.js';
+import { loadModel, loadIndex, searchResults, MODEL } from '../site/search/core.js';
 import { mergeBooks, checkBook, searchAll } from '../site/search/data.js';
 import { searchAllDeep } from '../site/search/deep-data.js';
 import { libraryEncoder, libraryDeep } from './eval/deep-node.mjs';
@@ -23,10 +25,11 @@ import { unitRanking, scoreCase, summarize, validateGolden, compareBaseline, off
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TOLERANCE = 0.02;
-// Unrelated questions that a surface may show, with the reason in docs/search-eval.md (2026-12-14). On the
-// Meditations pill no cut-off parts these two from a fair question (best 0.618 and 0.619).
-const KNOWN_SHOWN = {
-  'library pill meditations': ['best way to unclog a kitchen sink', 'recipe for banana bread without eggs'],
+// Held-out answerable questions that a surface may leave empty, with the reason in docs/search-eval.md
+// (2026-12-14). On the Meditations pill no cut-off parts this one (best 0.619) from "recipe for banana bread
+// without eggs" (0.618).
+const KNOWN = {
+  'library pill meditations': { empty: ['How do you set a fair limit when someone asks too much?'] },
 };
 // Each book: its repo, its unit count, and the modules of its own search page (loadIndex, searchResults).
 const BOOKS = {
@@ -90,6 +93,13 @@ for (const book of list) {
 const merged = mergeBooks(parts.map(({ book, ix, vecs, lib }) => ({ book, ix, vecs, lib })));
 const bookIds = Object.keys(merged.books);
 const libCtx = STATIC || !parts.some((p) => p.ds) ? null : libraryDeep(await libraryEncoder(ROOT), merged.index, merged.books, parts, Object.fromEntries(parts.map((p) => [p.book.id, p.dir])));
+// A book with no chapter vectors in the Library puts "All" on word search for every book. Unless the book turned
+// them off (deep.json enabled: false), stop: the scores would not be the page's, and --update would keep them.
+if (libCtx) {
+  const off = (p) => { try { return json(`${p.dir}/deep.json`).enabled === false; } catch { return false; } };
+  const lacking = parts.filter((p) => !libCtx.deeps[p.book.id] && !off(p)).map((p) => p.book.title);
+  if (lacking.length) fail(`${lacking.join(', ')}: no chapter vectors for the Library (deep.json missing or not paired with its index). Run npm run build in the book, or pass --static.`);
+}
 
 let errors = 0;
 const golden = {};
@@ -105,12 +115,16 @@ const bookSearch = ({ own, ownModel, ownIdx, ds }) => async (q) => (ds && own.se
   ? own.searchDeep(ownModel, q, ownIdx, ds) : { mode: 'static', rows: own.searchResults(ownModel, q, ownIdx) });
 const allSearch = async (q) => (libCtx ? searchAllDeep(model, q, merged.index, merged.books, libCtx)
   : { mode: 'static', rows: searchAll(model, q, merged.index, bookIds) });
+const pillSearch = (id) => async (q) => (libCtx ? searchAllDeep(model, q, merged.index, merged.books, libCtx, { book: id })
+  : { mode: 'static', rows: searchResults(model, q, merged.index, { filter: (d) => merged.index.docs[d].book === id }) });
 for (const p of parts) {
   const { book, own, ownIdx } = p;
   const cases = golden[book.id];
   runs.push({ run: book.id, cases, search: bookSearch(p), docs: ownIdx.docs });
   runs.push({ run: `${book.id}:words`, cases, search: async (q) => ({ mode: 'static', rows: own.searchResults(null, q, ownIdx) }), docs: ownIdx.docs, extra: true });
   runs.push({ run: `library/${book.id}`, cases, search: allSearch, docs: merged.index.docs, book: book.id });
+  // The book's pill on the Library page (chapter search with the Library's model, or word search).
+  runs.push({ run: `pill/${book.id}`, cases, search: pillSearch(book.id), docs: merged.index.docs, book: book.id });
 }
 
 const report = {};
@@ -255,13 +269,15 @@ if (!STATIC && (!flag('--json') || flag('--check'))) {
     if (!unrelated.length || !(await search(unrelated[0]))) continue;
     const shownUnrelated = [];
     for (const q of unrelated) { const { rows } = await search(q); if (rows.length) shownUnrelated.push({ q, n: rows.length }); }
-    let kept = 0;
-    for (const q of answerable) kept += (await search(q)).rows.length > 0;
-    const known = KNOWN_SHOWN[name] || [];
-    const pass = offTopicPass(shownUnrelated.map((x) => x.q), kept, answerable.length, known);
+    const empty = [];
+    for (const q of answerable) if (!(await search(q)).rows.length) empty.push(q);
+    const known = KNOWN[name] || {};
+    const pass = offTopicPass(shownUnrelated.map((x) => x.q), empty, known);
     if (!pass) controlFail++;
-    const listed = shownUnrelated.map((x) => `${JSON.stringify(x.q)} (${x.n}${known.includes(x.q) ? ', known' : ''})`);
-    print(`  ${pass ? 'PASS' : 'FAIL'} ${name}: unrelated with results ${shownUnrelated.length}/${unrelated.length}${listed.length ? ` ${listed.join(', ')}` : ''}; answerable with results ${kept}/${answerable.length}`);
+    const listed = shownUnrelated.map((x) => `${JSON.stringify(x.q)} (${x.n})`);
+    const none = empty.map((q) => `${JSON.stringify(q)}${(known.empty || []).includes(q) ? ' (known)' : ''}`);
+    for (const q of known.empty || []) if (!empty.includes(q)) print(`  NOTE ${name}: ${JSON.stringify(q)} shows results now; take it off KNOWN.`);
+    print(`  ${pass ? 'PASS' : 'FAIL'} ${name}: unrelated with results ${shownUnrelated.length}/${unrelated.length}${listed.length ? ` ${listed.join(', ')}` : ''}; answerable with results ${answerable.length - empty.length}/${answerable.length}${none.length ? `, empty ${none.join(', ')}` : ''}`);
   }
 }
 

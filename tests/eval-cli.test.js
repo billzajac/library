@@ -48,7 +48,7 @@ test('the CLI enforces chapter order independently on each reader and protects t
     assert.equal(plain.status, 0, plain.stderr);
     assert.equal(plain.stderr, '');
     const scores = JSON.parse(plain.stdout);
-    assert.deepEqual(Object.keys(scores).sort(), ['library/yijing', 'yijing', 'yijing:words']);
+    assert.deepEqual(Object.keys(scores).sort(), ['library/yijing', 'pill/yijing', 'yijing', 'yijing:words']);
     assert.equal(scores.yijing.concept.hit3, 1);
     assert.equal(scores['library/yijing'].concept.hit3, 1);
     assert.equal(scores['yijing:words'].concept.hit3, 0);

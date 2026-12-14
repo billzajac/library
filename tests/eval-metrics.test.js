@@ -91,7 +91,7 @@ test('validateGolden: units out of range, repeats, bad kinds, blank queries, exp
 });
 
 test('the shipped golden files are valid', () => {
-  for (const [file, max] of [['yijing', 64], ['tao', 81]]) {
+  for (const [file, max] of [['yijing', 64], ['tao', 81], ['meditations', 486]]) {
     const cases = JSON.parse(readFileSync(new URL(`../eval/golden/${file}.json`, import.meta.url), 'utf8'));
     assert.deepEqual(validateGolden(cases, max), [], file);
   }
@@ -145,11 +145,16 @@ test('unitRanking: a doc with no unit in its key counts as the first unit it lin
   assert.deepEqual(unitRanking(results, docs, { tagged: true }), ['meditations:1']);
 });
 
-test('offTopicPass: a surface passes when every answerable question shows and only known unrelated ones show', () => {
-  const known = ['recipe for banana bread without eggs'];
-  assert.equal(offTopicPass([], 48, 48), true);
-  assert.equal(offTopicPass(['recipe for banana bread without eggs'], 48, 48, known), true);
-  assert.equal(offTopicPass(['recipe for banana bread without eggs'], 48, 48), false, 'no known list: any shown question fails');
-  assert.equal(offTopicPass(['why is my wifi slow at night'], 48, 48, known), false, 'a question not on the list fails');
-  assert.equal(offTopicPass([], 47, 48, known), false, 'an answerable question with no results fails');
+test('offTopicPass: no unrelated question shows, and an answerable one may be empty only when it is known', () => {
+  const known = { empty: ['How do you set a fair limit when someone asks too much?'] };
+  assert.equal(offTopicPass([], []), true);
+  assert.equal(offTopicPass(['recipe for banana bread without eggs'], []), false, 'an unrelated question that shows fails');
+  assert.equal(offTopicPass([], ['How do you set a fair limit when someone asks too much?'], known), true);
+  assert.equal(offTopicPass([], ['How do you set a fair limit when someone asks too much?']), false, 'no known list: an empty answerable fails');
+  assert.equal(offTopicPass([], ['another question'], known), false, 'a question not on the list fails');
+});
+
+test('unitRanking: a word doc counts as its first valid linked unit', () => {
+  const docs = [{ key: 'λόγος', units: [0, 'x', 7, 9], book: 'meditations' }];
+  assert.deepEqual(unitRanking([[0, 0.9]], docs), [7]);
 });
