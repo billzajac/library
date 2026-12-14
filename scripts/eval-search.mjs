@@ -2,7 +2,7 @@
 // Search eval: runs the golden queries (eval/golden/<book>.json) and prints scores per run and kind.
 // Runs: each book with its own search code (what its page shows), the same without the meaning model
 // (words only: what the vectors add), and the Library page ("All") over both books with the Library's code.
-//   node scripts/eval-search.mjs [--yijing repo] [--tao repo] [--verbose] [--json] [--static] [--probes-fresh-3] [--check | --update]
+//   node scripts/eval-search.mjs [--yijing repo] [--tao repo] [--meditations repo] [--verbose] [--json] [--static] [--probes-fresh-3] [--check | --update]
 // Chapter search: a book run calls the book's own searchDeep() with its chapter vectors and model (as a reader
 // sees it after tapping Download); a Library run calls searchAllDeep(). --static: word and static-meaning search
 // only (as a reader sees it before the download). The report also prints the four orders without the download,
@@ -10,7 +10,9 @@
 // question shows results or a held-out answerable control shows none on a surface.
 // --check: exit 1 on a baseline regression or a failed required chapter order.
 // --update: write the baseline only if required chapter orders pass. Exit 2: bad book data or golden file.
-// Not part of npm test: the books live in the sibling repos (../book-of-changes, ../tao-of-power).
+// Not part of npm test: the books live in the sibling repos (../book-of-changes, ../tao-of-power, ../marcus).
+// Meditations does not serve the chapter-search model (git-ignored, not vendored there): for a deep run, pass
+// --meditations <dir> with app/model/bge from its scripts/core/vendor-bge.mjs --out <dir>/app.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -26,6 +28,7 @@ const TOLERANCE = 0.02;
 const BOOKS = {
   yijing: { repo: '../book-of-changes', units: 64, code: ['app/js/core/search.js', 'app/js/core/search-view.js'] },
   tao: { repo: '../tao-of-power', units: 81, code: ['app/js/search-core.js'], optional: ['app/js/search-deep.js'] },
+  meditations: { repo: '../marcus', units: 486, code: ['app/js/core/search.js', 'app/js/core/search-view.js'] },
 };
 // The module of each book that loads its chapter search from disk (deepFromDisk), the first that exists.
 const DEEP_LOADERS = ['scripts/core/deep-index.mjs', 'scripts/deep-index.mjs', 'scripts/lib/deep-index.mjs'];
