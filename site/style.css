@@ -3,7 +3,7 @@
   --rule: #c9bfa9; --seal: #a63a2a; --seal-ink: #fff8ef; --jade: #3f6b5c;
   --serif: "EB Garamond", "Noto Serif TC", "Iowan Old Style", Palatino, Georgia, serif;
   --han: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
-  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --mono: "Library Mono", "Noto Serif TC", ui-monospace, Menlo, monospace;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {

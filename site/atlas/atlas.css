@@ -7,7 +7,7 @@
   --land: #e6dcc6; --sea: #d9e0dc; --river: #6f8fa3; --river-ink: #3f5a6b; --ref: #8a8170;
   --serif: "EB Garamond", "Noto Serif TC", "Iowan Old Style", Palatino, Georgia, serif;
   --han: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
-  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --mono: "Library Mono", "Noto Serif TC", ui-monospace, Menlo, monospace;
   --measure: 40rem;
   color-scheme: light;
 }
@@ -90,7 +90,7 @@ body[data-text="med"] [data-texts]:not([data-texts~="med"]) { display: none; }
 .map-pt.both .map-dot { fill: url(#both-fill); }
 .map-pt.ref .map-dot { fill: var(--ref); }
 .stop-tao { stop-color: var(--tao); } .stop-yi { stop-color: var(--yi); }
-.big-han { font: 500 9rem/1 var(--han); }
+.big-han { font: 400 9rem/1 var(--han); }
 .map-pt .map-label { font: 500 15px var(--serif); fill: var(--ink); paint-order: stroke; stroke: var(--land); stroke-width: 4px; stroke-linejoin: round; }
 .map-pt:focus { outline: none; }
 .map-pt:focus-visible .map-dot, .map-pt.on .map-dot { stroke: var(--ink); stroke-width: 3; }
@@ -174,7 +174,7 @@ body[data-text="med"] [data-texts]:not([data-texts~="med"]) { display: none; }
 /* Characters */
 .chars { display: grid; gap: 1.4rem; }
 .char-pick { display: flex; flex-wrap: wrap; gap: .45rem; }
-.char-pick button { appearance: none; border: 1px solid var(--rule); background: var(--paper); border-radius: 6px; width: 3.6rem; height: 3.6rem; font: 500 1.9rem/1 var(--han); cursor: pointer; }
+.char-pick button { appearance: none; border: 1px solid var(--rule); background: var(--paper); border-radius: 6px; width: 3.6rem; height: 3.6rem; font: 400 1.9rem/1 var(--han); cursor: pointer; }
 .char-pick button[aria-pressed="true"] { background: var(--seal); color: var(--seal-ink); border-color: var(--seal); }
 .char-pick button.yi[aria-pressed="true"] { background: var(--yi); border-color: var(--yi); color: var(--paper); }
 .char-view { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: 1.5rem 2.2rem; align-items: start; }
@@ -292,7 +292,7 @@ footer { border-top: 1px solid var(--rule); padding-top: 1.2rem; font-size: .92r
 .rm-lead line { stroke: var(--ink-3); stroke-width: calc(2px * var(--k, 1)); }
 .rm-lead circle { fill: var(--ink-3); }
 .rm-label { font: 500 calc(34px * var(--k, 1)) var(--serif); fill: var(--ink); paint-order: stroke; stroke: var(--land); stroke-width: calc(9px * var(--k, 1)); stroke-linejoin: round; pointer-events: none; }
-.rm-label.on { font-weight: 700; fill: var(--med); }
+.rm-label.on { font-weight: 600; fill: var(--med); }
 .rome-map { background: var(--sea); }
 .sym.hollow { background: var(--paper); border: 2px solid var(--med); }
 #rome .sym { background: var(--med); }

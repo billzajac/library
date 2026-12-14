@@ -82,5 +82,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   mkdirSync(new URL('sources/raw/fonts/', root), { recursive: true });
   writeFileSync(new URL('sources/raw/fonts/chars.txt', root), chars);
   writeFileSync(new URL('sources/raw/fonts/han.txt', root), han);
+  // The Han side of ownChars(): the Library's own pages and atlas data. The "site" Han face serves these.
+  writeFileSync(new URL('sources/raw/fonts/han-site.txt', root), sort([...ownChars()].filter(hanSide)));
   console.log(`chars: ${[...chars].length} non-Han, ${[...han].length} Han`);
 }
