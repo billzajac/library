@@ -10,8 +10,10 @@ Marcus (161–180) falls inside the Eastern Han (25–220).
 
 ## Goals
 
-- A reader sees where the Meditations was written: Rome, the Danube camps (Carnuntum, Sirmium), the East.
-- A reader sees when: the six phases of the reign and its events, from the app's world picture.
+- A reader sees the world around the book. The manuscript itself names only two places, at the heads of books 1
+  and 2 (the Granua and Carnuntum, and which book each heads is disputed). The map keeps that evidence apart from
+  the historical context (Rome, Sirmium, the East), as the app's world picture does.
+- A reader sees when: the reign and the years around it (the six phases of world.json, 120–190), with the events.
 - A reader sees the two empires at the same time on one map ("wide" view): Rome, Ctesiphon and Luoyang.
 - Each place and event links into the Meditations app (`#/world`, a chapter).
 
@@ -45,28 +47,42 @@ Chosen: 2 (my call, under Billy's 2026-12-10 rule to go with recommendations).
 ## The design
 
 - **Text toggle.** The toggle gains Meditations: Tao, Yi, Meditations, All (`data-text="med"`). `data-texts`
-  marks each Meditations block. All shows every book's blocks, as "both" does now.
+  marks each Meditations block. All shows every book's blocks, as "both" does now; `?text=both` stays an alias,
+  so shared links still work. A test covers all four states: headings, the section list, and no empty sections.
 - **The section** (`#rome`, eyebrow "Where and when · Rome"). Title: "Two empires, one century".
   - The map, with the views of `map.json` (empire, danube, wide) as three tabs. The places of `places.json`
-    show as dots with a key, as on the Tao map. A tap on a place shows the events at that place (world.json),
-    each with its date label and a link to the event in the app.
-  - The phases: a list of the six phases of `world.json` (dates and title), each with its events. Each event
-    links to `https://meditations.windupworkshop.com/#/world` with its id.
-  - The bridge: the "wide" view marks the events in Han China that world.json holds: Tanshihuai and the
-    Xianbei raids (156–166, 177), the arrests of the partisans (166, 169), the death of Emperor Huan (167) and
-    the accession of Ling (168), and the Da Qin mission (166). A two-row strip under the map puts the years of
-    the two empires side by side, 156–180.
-- **When.** The Eastern Han era card gains one line, "Meanwhile in Rome: Marcus Aurelius, 161–180", with a
-  link to `#rome`.
-- **Made.** A Meditations column: what the book is (notes to himself, in Greek, written on campaign), from the
-  app's About text, not new text.
+    show as dots with a key, as on the Tao map. A place with `approx` shows its `basis` ("a point we chose"). A
+    tap on a place shows the events at that place; an event's `place` can be one id or a list. Near points
+    (Ctesiphon and Seleucia are 0.16 px apart at 375 px) use the app's collision handling and its place key, so
+    each one can be chosen on its own.
+  - The phases: the six phases of `world.json` (dates and title), each with its events. An event goes in a phase
+    by the app's rule (`phaseOf` in `views/world-sheet.js`: the event's own `phase` first, then the phase that
+    holds its `from` year; two phases hold 180). Date labels follow the app's rule (`text/world.js`), so a range
+    such as Huan's death (167–168) stays a range. Each event links to `https://meditations.windupworkshop.com/#/world`.
+    A link to one event needs a route in the app that does not exist yet (`text/routes.js`); that is a later step
+    for the app's owner.
+  - The bridge: a two-row strip under the "wide" view puts the years of the two empires side by side, 156–180,
+    with the Han events of world.json: Tanshihuai and the Xianbei raids (156–166, 177), the arrests of the
+    partisans (166, 169), the death of Emperor Huan and the accession of Ling (167–168), and the Da Qin mission
+    (166). Most of these events have no place, so they go only in the strip; the map marks only events with a
+    place (the Xianbei). No place is made up. The Da Qin event keeps its caveat: in our reading Da Qin is the
+    Roman world, and the source does not say so.
+- **When.** The Han era card (206 BCE–220 CE; the Atlas has one Han card) gains one line, "Meanwhile in Rome:
+  Marcus Aurelius, 161–180", with a link to `#rome`.
+- **Made.** A Meditations column, with text copied from the app's About page (the builder names the file and the
+  field, and the build reads it like the others), keeping its hedge on where the books were written. The section's
+  opening line ("Layers, not one author") is scoped to the Tao and the Yi.
 - **Read on.** A Meditations column, linking to the app.
-- **Credit.** "Places, map and events: the Meditations app (CC BY-SA 4.0). Map: Natural Earth (public domain)."
+- **Credit.** Places: Pleiades (CC BY 3.0, with its link and a note that we changed the data), through the
+  Meditations app. Events and phases: the Meditations app (CC BY-SA 4.0, with its link; the Atlas data that adapts
+  them is CC BY-SA 4.0 too), with each event's own sources (the Kanseki Repository where its text is copied). Map:
+  Natural Earth land and rivers (public domain).
 
 ## Data flow
 
 `scripts/build-atlas.mjs` gains `--med ../marcus`. It reads `world.json`, `places.json` and `map.json` from the
-app. It copies only the fields that the page shows, with each event's sources kept. The build fails with a
+app, as it reads the Tao and Yi apps today, and records the marcus commit it read in `atlas.json`. It copies only
+the fields that the page shows, with each event's sources, `approx`, `basis` and caveats kept. The build fails with a
 clear message when a field it needs is missing (id, name, lat, lon in a place; window, lat0, scale, w, h, land
 in a view; id, from, to, title in a phase). So a change in the app's files stops the build. It does not make a
 wrong page.
@@ -85,5 +101,6 @@ the fields above, or to say when they change.
 
 - `npm test`: a build test with a two-place fixture; the failing-field messages; the toggle hides `#rome`
   for Tao and for Yi.
-- The CSP stays same-origin; the Atlas loads nothing from the app at run time (the build copies it).
+- The Atlas loads nothing from the app at run time (the build copies it). (The Library pages load Google Fonts
+  today; that is outside this design, and the Meditations app's no-external-fonts rule does not bind the Library.)
 - A screenshot at 375 px of each map view, and a keyboard pass of the tabs and the place key.
