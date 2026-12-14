@@ -69,7 +69,10 @@ nav.top a[aria-current] { color: var(--seal); border-bottom: 1.5px solid var(--s
 
 /* The text switch hides what belongs only to the other book. */
 body[data-text="tao"] [data-texts]:not([data-texts~="tao"]),
-body[data-text="yi"] [data-texts]:not([data-texts~="yi"]) { display: none; }
+body[data-text="yi"] [data-texts]:not([data-texts~="yi"]),
+body[data-text="med"] [data-texts]:not([data-texts~="med"]) { display: none; }
+.made-intro { display: grid; gap: .6rem; }
+.made-intro h3 { font-size: 1.5rem; }
 
 /* Map */
 .map-wrap { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1.3rem; align-items: start; }

@@ -1,6 +1,7 @@
 // The Atlas: map, time ribbon, layers, characters, readers, echoes, art. Data: data/atlas.json, built from the two
 // apps by scripts/build-atlas.mjs. Text goes into the page through textContent only.
 import { takeTap, blink, focusQuiet } from '/trail.js';
+import { normText, shows } from './atlas-med.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -35,8 +36,10 @@ const wiki = (slug) => `https://en.wikipedia.org/wiki/${slug}`;
 function setupSwitch() {
   const btns = [...document.querySelectorAll('.switch button')];
   const set = (v, push) => {
-    if (!['both', 'tao', 'yi'].includes(v)) v = 'both';
+    v = normText(v);
     document.body.dataset.text = v;
+    // The skip link goes to the first map that shows: the Roman section when Meditations is chosen.
+    document.getElementById('skip')?.setAttribute('href', v === 'med' ? '#made' : '#where');
     for (const b of btns) b.setAttribute('aria-pressed', String(b.dataset.set === v));
     if (push) {
       const u = new URL(location.href);
@@ -49,7 +52,7 @@ function setupSwitch() {
   set(new URL(location.href).searchParams.get('text') || 'both', false);
 }
 const currentText = () => document.body.dataset.text;
-const visibleFor = (texts) => currentText() === 'both' || texts.includes(currentText());
+const visibleFor = (texts) => shows(texts.join(' '), currentText());
 
 // ---- Map -----------------------------------------------------------------------------------------------------------
 function mapView(m) {

@@ -21,7 +21,7 @@
 <script type="module" src="/share.js"></script>
 </head>
 <body data-text="both">
-<a class="skip" href="#where">Skip to the map</a>
+<a class="skip" id="skip" href="#where">Skip to the map</a>
 <nav class="top" aria-label="Site">
   <a href="/">The Library</a><a href="/atlas/" aria-current="page">The Atlas</a><a href="/why/">Why</a><a href="/atlas/build/">How the apps are built</a>
   <div class="share-slot" data-share></div>
@@ -30,22 +30,23 @@
   <header class="hero">
     <div class="seal-row"><span class="seal" lang="zh-Hant" aria-hidden="true">圖</span><span class="eyebrow">library.<wbr>windupworkshop.com · the Atlas</span></div>
     <h1>The Atlas</h1>
-    <p class="lede">How and why two old books were written as they are. Where they were made, under which powers, in which characters, and who has read them since. Learn the text and its world at the same time.</p>
+    <p class="lede">How and why old books were written as they are. Where they were made, under which powers, in which characters, and who has read them since. Learn the text and its world at the same time.</p>
     <div class="switch" role="group" aria-label="Show which text">
       <span class="switch-k">Show</span>
-      <button type="button" data-set="both" aria-pressed="true">Both</button>
+      <button type="button" data-set="both" aria-pressed="true">All</button>
       <button type="button" data-set="tao" aria-pressed="false"><span lang="zh-Hant" aria-hidden="true">道</span> Tao Te Jing</button>
       <button type="button" data-set="yi" aria-pressed="false"><span lang="zh-Hant" aria-hidden="true">易</span> Yi Jing</button>
+      <button type="button" data-set="med" aria-pressed="false"><span lang="grc" aria-hidden="true">Μ</span> Meditations</button>
     </div>
     <ol class="toc" aria-label="Contents">
-      <li><a href="#where">Where</a></li><li><a href="#when">When, and under which powers</a></li><li><a href="#made">How each book was made</a></li>
-      <li><a href="#characters">The characters</a></li><li><a href="#readers">Readers</a></li><li data-texts="tao"><a href="#echoes">Echoes in our time</a></li>
-      <li><a href="#art">Art</a></li><li><a href="#web">Why the open web</a></li><li><a href="#read-on">Read on</a></li>
+      <li data-texts="tao yi"><a href="#where">Where</a></li><li data-texts="tao yi"><a href="#when">When, and under which powers</a></li><li><a href="#made">How each book was made</a></li>
+      <li data-texts="tao yi"><a href="#characters">The characters</a></li><li data-texts="tao yi"><a href="#readers">Readers</a></li><li data-texts="tao"><a href="#echoes">Echoes in our time</a></li>
+      <li data-texts="tao yi"><a href="#art">Art</a></li><li><a href="#web">Why the open web</a></li><li><a href="#read-on">Read on</a></li>
     </ol>
   </header>
 
-  <section id="where" aria-labelledby="where-h">
-    <div class="sec-head"><span class="eyebrow">1 · Where</span><h2 id="where-h">Two river valleys</h2>
+  <section id="where" data-texts="tao yi" aria-labelledby="where-h">
+    <div class="sec-head"><span class="eyebrow">Where</span><h2 id="where-h">Two river valleys</h2>
       <p class="col">Both books come from the land between the Yellow River and the Yangtze. Tap a place on the map or in the list. Circles mark places connected with the books and their readers; the grey one, Beijing, is there for reference. Squares mark tombs where people found early copies.</p></div>
     <div class="map-wrap">
       <div class="map-box" id="map"><p class="muted small">The map needs JavaScript.</p></div>
@@ -57,8 +58,8 @@
     <p class="muted small">Coastline and rivers from Natural Earth (public domain), as in the Tao Te Jing app. Modern coastline; the coast and the rivers have moved over the centuries, and no borders are drawn because they changed so often.</p>
   </section>
 
-  <section id="when" aria-labelledby="when-h">
-    <div class="sec-head"><span class="eyebrow">2 · When</span><h2 id="when-h">The powers around the books</h2>
+  <section id="when" data-texts="tao yi" aria-labelledby="when-h">
+    <div class="sec-head"><span class="eyebrow">When</span><h2 id="when-h">The powers around the books</h2>
       <p class="col">From 221 BCE until 1912, China was ruled by emperors. A dynasty held power while it kept the “Mandate of Heaven”; floods, famine, and revolt were read as signs that heaven had withdrawn it. Each age read the two books in its own way. Choose an age on the ribbon, or use the arrow keys.</p></div>
     <div class="ribbon-wrap">
       <button type="button" class="nav-btn" id="era-prev" aria-label="Earlier age">‹</button>
@@ -71,8 +72,9 @@
   </section>
 
   <section id="made" aria-labelledby="made-h">
-    <div class="sec-head"><span class="eyebrow">3 · How each book was made</span><h2 id="made-h">Layers, not one author</h2>
-      <p class="col">Most scholars now think that neither book has one author or one date. Each grew in layers, and the tombs have given back copies older than any that scholars knew a century ago. Open a layer to read it.</p></div>
+    <div class="sec-head"><span class="eyebrow">Made</span><h2 id="made-h">How each book was made</h2>
+      <div class="made-intro" data-texts="tao yi"><h3>Layers, not one author</h3>
+      <p class="col">Most scholars now think that neither book has one author or one date. Each grew in layers, and the tombs have given back copies older than any that scholars knew a century ago. Open a layer to read it.</p></div></div>
     <div class="made">
       <article class="book-col" data-texts="tao">
         <h3><span lang="zh-Hant">道德經</span> Tao Te Jing</h3>
@@ -102,28 +104,28 @@
         </ol>
       </article>
     </div>
-    <figure class="meet">
+    <figure class="meet" data-texts="tao yi">
       <blockquote><p lang="zh-Hant" class="zh">書不盡言，言不盡意。</p><p>“Writing does not exhaust speech. Speech does not exhaust meaning.”</p></blockquote>
       <figcaption><p>The Great Treatise (Xici) of the Yi Jing and the opening line of the Tao Te Jing both say that words cannot express everything we mean. The Great Treatise says the sages used images to show the full meaning. These images are the hexagrams, figures made of broken and unbroken lines. The Tao Te Jing offers no such method. We can speak of the Dao and give it a name, but we cannot fully describe it.</p>
       <p class="small muted">From the Tao Te Jing app’s notes on <a href="https://tao.windupworkshop.com/#/p/1">passage 1</a>.</p></figcaption>
     </figure>
   </section>
 
-  <section id="characters" aria-labelledby="chars-h">
-    <div class="sec-head"><span class="eyebrow">4 · The characters</span><h2 id="chars-h">A culture kept in its writing</h2>
+  <section id="characters" data-texts="tao yi" aria-labelledby="chars-h">
+    <div class="sec-head"><span class="eyebrow">Characters</span><h2 id="chars-h">A culture kept in its writing</h2>
       <p class="col">A Chinese character keeps its history in its shape. Many can be traced from Shang oracle bones, through Zhou bronze inscriptions and the seal script that the Qin made the one standard, to the brush. The parts often still show what the word once pictured, or how it sounded. Choose a character, then move through its scripts.</p></div>
     <div class="chars" id="chars"><p class="muted small">The characters need JavaScript.</p></div>
     <p class="muted small">Oracle bone, bronze, and seal forms: public-domain drawings from Wikimedia Commons (Ancient Chinese characters project); each links to its source. Brush strokes: <a href="https://github.com/skishore/makemeahanzi">Make Me a Hanzi</a>, from the Arphic PL KaitiM and UKai fonts (<a href="strokes/ARPHICPL.TXT">Arphic Public License</a>). Meanings, parts, Shuowen lines, and stories: the Tao Te Jing app’s lexicon; 易: the Yi Jing app.</p>
   </section>
 
-  <section id="readers" aria-labelledby="readers-h">
-    <div class="sec-head"><span class="eyebrow">5 · Readers</span><h2 id="readers-h">Who read them, and what they made of them</h2>
+  <section id="readers" data-texts="tao yi" aria-labelledby="readers-h">
+    <div class="sec-head"><span class="eyebrow">Readers</span><h2 id="readers-h">Who read them, and what they made of them</h2>
       <p class="col">Kings, commentators, emperors, missionaries, philosophers, composers, and novelists. Each reader brought a frame, and each frame saw something real. Tap a reader.</p></div>
     <div class="readers" id="reader-list"></div>
   </section>
 
   <section id="echoes" aria-labelledby="echoes-h" data-texts="tao">
-    <div class="sec-head"><span class="eyebrow">6 · Echoes</span><h2 id="echoes-h">Echoes in our time</h2>
+    <div class="sec-head"><span class="eyebrow">Echoes</span><h2 id="echoes-h">Echoes in our time</h2>
       <p class="col">The Tao Te Jing app pairs each of these films, novels, songs, games, and shows with a passage. Some explore a similar idea. Others take the opposite view. Each links out to read more, and back to its passage in the app.</p></div>
     <div class="echo-bar">
       <label class="search"><span class="visually-hidden">Find a work</span><input id="echo-q" type="search" placeholder="Find a title or a maker" autocomplete="off"></label>
@@ -134,14 +136,14 @@
     <button type="button" class="btn quiet" id="echo-more" hidden>Show more</button>
   </section>
 
-  <section id="art" aria-labelledby="art-h">
-    <div class="sec-head"><span class="eyebrow">7 · Art</span><h2 id="art-h">Pictures from the books’ worlds</h2>
+  <section id="art" data-texts="tao yi" aria-labelledby="art-h">
+    <div class="sec-head"><span class="eyebrow">Art</span><h2 id="art-h">Pictures from the books’ worlds</h2>
       <p class="col">Bronzes, rubbings, scrolls, and prints that the two apps use: all public domain, with the museum and the source of each. Tap one to look closer.</p></div>
     <div class="gallery" id="gallery"></div>
   </section>
 
   <section id="web" aria-labelledby="web-h">
-    <div class="sec-head"><span class="eyebrow">8 · Why the open web</span><h2 id="web-h">Websites, on purpose</h2></div>
+    <div class="sec-head"><span class="eyebrow">Why the open web</span><h2 id="web-h">Websites, on purpose</h2></div>
     <div class="col prose">
       <p>These are not store apps. They are websites, and only websites. The internet started as pages that link to other pages, and we want to keep that internet alive.</p>
       <ul>
@@ -155,7 +157,7 @@
   </section>
 
   <section id="read-on" aria-labelledby="read-on-h">
-    <div class="sec-head"><span class="eyebrow">9 · Read on</span><h2 id="read-on-h">The books themselves</h2></div>
+    <div class="sec-head"><span class="eyebrow">Read on</span><h2 id="read-on-h">The books themselves</h2></div>
     <div class="go">
       <div class="go-col" data-texts="tao">
         <h3><span lang="zh-Hant" aria-hidden="true">道</span> Tao Te Jing</h3>
