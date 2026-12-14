@@ -285,17 +285,20 @@ footer { border-top: 1px solid var(--rule); padding-top: 1.2rem; font-size: .92r
 .view-tabs button { appearance: none; border: 1px solid var(--rule); background: var(--paper); border-radius: 999px; padding: .3rem .95rem; cursor: pointer; min-height: 44px; }
 .view-tabs button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .rome-map svg { cursor: pointer; }
-.rm-dot { fill: var(--med); stroke: var(--paper); stroke-width: 3; }
-.rm-pt.approx .rm-dot { fill: var(--paper); stroke: var(--med); stroke-width: 5; }
-.rm-ring { fill: none; stroke: var(--ink); stroke-width: 4; }
-.rm-lead line { stroke: var(--ink-3); stroke-width: 2; }
+.rm-dot { fill: var(--med); stroke: var(--paper); stroke-width: calc(3px * var(--k, 1)); }
+.rm-pt.approx .rm-dot { fill: var(--paper); stroke: var(--med); stroke-width: calc(5px * var(--k, 1)); }
+.rm-pt.ref .rm-dot { fill: var(--paper); stroke: var(--ref); stroke-width: calc(5px * var(--k, 1)); }
+.rm-ring { fill: none; stroke: var(--ink); stroke-width: calc(4px * var(--k, 1)); }
+.rm-lead line { stroke: var(--ink-3); stroke-width: calc(2px * var(--k, 1)); }
 .rm-lead circle { fill: var(--ink-3); }
-.rm-label { font: 500 34px var(--serif); fill: var(--ink); paint-order: stroke; stroke: var(--land); stroke-width: 9px; stroke-linejoin: round; pointer-events: none; }
+.rm-label { font: 500 calc(34px * var(--k, 1)) var(--serif); fill: var(--ink); paint-order: stroke; stroke: var(--land); stroke-width: calc(9px * var(--k, 1)); stroke-linejoin: round; pointer-events: none; }
 .rm-label.on { font-weight: 700; fill: var(--med); }
 .rome-map { background: var(--sea); }
 .sym.hollow { background: var(--paper); border: 2px solid var(--med); }
 #rome .sym { background: var(--med); }
 #rome .sym.hollow { background: var(--paper); }
+#rome .sym.ref { background: var(--paper); border: 2px solid var(--ref); }
+.map-out { margin-top: .4rem; }
 #rome .map-detail { border-left-color: var(--med); }
 #rome .map-key button { min-height: 44px; }
 #rome .eyebrow, #made-med h3 span { color: var(--med); }
@@ -323,8 +326,9 @@ footer { border-top: 1px solid var(--rule); padding-top: 1.2rem; font-size: .92r
 .strip-row:nth-of-type(2) .strip-list li, .strip-row:last-child .strip-list li { border-color: var(--ink-3); }
 .strip-bar, .strip-axis { display: none; }
 @media (min-width: 820px) {
-  .strip-list { display: block; position: relative; height: calc(var(--lanes) * 3.1rem); }
-  .strip-list li { position: absolute; left: calc(var(--x) * 1%); width: calc(var(--w) * 1%); top: calc(var(--lane) * 3.1rem); border: 0; padding: 0; font-size: .92rem; line-height: 1.2; gap: .25rem; }
+  .strip-list { display: block; position: relative; height: calc(var(--lanes) * 4.2rem); }
+  .strip-list li { position: absolute; left: calc(var(--x) * 1%); width: calc(var(--w) * 1%); top: calc(var(--lane) * 4.2rem); border: 0; padding: 0; font-size: .92rem; line-height: 1.2; gap: .25rem; }
+  .strip-list li.end { text-align: right; }
   .strip-bar { display: block; position: relative; height: 8px; }
   .strip-bar::before { content: ""; position: absolute; left: calc(var(--bx) * 1%); width: calc(var(--bw) * 1%); min-width: 4px; height: 100%; background: var(--med); border-radius: 2px; }
   .strip-row:last-child .strip-bar::before { background: var(--ink-3); }
@@ -336,6 +340,6 @@ footer { border-top: 1px solid var(--rule); padding-top: 1.2rem; font-size: .92r
 .book-col[data-texts="med"] h3 { color: var(--ink); }
 .book-col[data-texts="med"] > p { color: var(--ink-2); }
 .phase > summary, .ev > summary { position: relative; padding-right: 2rem; }
-.phase > summary::after, .ev > summary::after { content: "+"; position: absolute; right: .2rem; top: .5rem; font: 500 1.2rem/1 var(--mono); color: var(--ink-3); }
-.phase[open] > summary::after, .ev[open] > summary::after { content: "−"; }
+.phase > summary::after, .ev > summary::after { content: "+" / ""; position: absolute; right: .2rem; top: .5rem; font: 500 1.2rem/1 var(--mono); color: var(--ink-3); }
+.phase[open] > summary::after, .ev[open] > summary::after { content: "−" / ""; }
 .map-detail h4 { margin-top: .5rem; }

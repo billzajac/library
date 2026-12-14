@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { normText, shows, project, spread, nearest, eventsByPlace, keyFor, laneStrip, reachFor, SEP, greekRuns } from '../site/atlas/atlas-med.js';
+import { normText, shows, project, spread, nearest, eventsByPlace, keyFor, laneStrip, reachFor, SEP, greekRuns, placeText, forcedSpot, zoomFor, frame, crowd, phaseOpen, statusText, layoutView, chapterLinks } from '../site/atlas/atlas-med.js';
 
 const html = readFileSync(new URL('../site/atlas/index.html', import.meta.url), 'utf8');
 const STATES = ['both', 'tao', 'yi', 'med'];
@@ -115,22 +115,21 @@ test('spread and nearest give the same output as the app\'s, on the real places 
   }
 });
 
-test('after spread, Seleucia and Ctesiphon in the wide view are 33.5 map units apart and inside the view box', (t) => {
-  if (!existsSync(REAL_PLACES)) return t.skip('../marcus is absent');
-  const all = JSON.parse(readFileSync(REAL_PLACES, 'utf8')).places;
-  const v = med.views.wide;
-  const pts = ['seleucia', 'ctesiphon', 'babylon', 'antioch', 'rome'].map((id) => { const p = all.find((x) => x.id === id); return [id, ...project(v, p.lon, p.lat)]; });
-  const box = [12, 12, v.w - 12, v.h - 12];
-  const moved = spread(pts, SEP, box);
-  const at = Object.fromEntries(pts.map(([id, x, y]) => [id, [x + (moved.get(id)?.[0] || 0), y + (moved.get(id)?.[1] || 0)]]));
-  assert.ok(Math.hypot(at.seleucia[0] - at.ctesiphon[0], at.seleucia[1] - at.ctesiphon[1]) >= 33.5);
-  for (const [x, y] of Object.values(at)) assert.ok(x >= 0 && x <= v.w && y >= 0 && y <= v.h);
-  // Each can be chosen on its own: from its own dot, the nearest point is itself.
-  for (const [id, [x, y]] of Object.entries(at)) assert.equal(nearest(Object.entries(at).map(([i, [a, b]]) => [i, a, b]), x, y, 22), id);
+test('Review Focus 4: in the shipped wide view, Seleucia and Ctesiphon are 33.5 map units apart, inside the box, and each can be chosen', () => {
+  const ids = keyFor(med, 'wide').map((p) => p.id);
+  assert.ok(ids.includes('seleucia') && ids.includes('ctesiphon'), 'both are in the wide key');
+  assert.ok(med.places.some((p) => p.id === 'ctesiphon' && p.ref));
+  const L = layoutView(med, 'wide');
+  const at = new Map(L.pts.map(([id, x, y]) => [id, [x, y]]));
+  const [a, b] = [at.get('seleucia'), at.get('ctesiphon')];
+  assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) >= 33.5);
+  for (const [x, y] of at.values()) assert.ok(x >= 0 && x <= L.v.w && y >= 0 && y <= L.v.h);
+  for (const [id, [x, y]] of at) assert.equal(nearest(L.pts, x, y, 22), id, `${id} can be chosen on its own`);
 });
 
-test('reachFor turns 22 CSS px into map units with the rendered width', () => {
-  assert.equal(reachFor(1000, 343), 22 * 1000 / 343);
+test('reachFor turns 24 CSS px into map units with the rendered width', () => {
+  assert.equal(reachFor(1000, 343), 24 * 1000 / 343); // the app's 24 px
+  assert.equal(reachFor(1000, 1e6, 4), 30 / 4); // at least 30 map units at zoom 1, shrinking with the zoom
   assert.ok(reachFor(1000, 0) > 0);
 });
 
@@ -180,4 +179,142 @@ test('greekRuns marks Greek words with lang grc and leaves the rest', () => {
     { text: 'precepts “' }, { text: 'παραγγέλματα', lang: 'grc' }, { text: ',” and “' }, { text: 'τὰ εἰς ἑαυτὸν ἠθικά', lang: 'grc' }, { text: ',” ethics' }]);
   assert.deepEqual(greekRuns('plain'), [{ text: 'plain' }]);
   assert.deepEqual(greekRuns(''), []);
+});
+
+// ---- Review pass ----------------------------------------------------------------------------------------------------
+const js = readFileSync(new URL('../site/atlas/atlas.js', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../site/atlas/atlas.css', import.meta.url), 'utf8');
+
+test('placeText uses the app\'s wording, including the caveat when the sources disagree', () => {
+  assert.equal(placeText([], false), 'The place is not in our pinned sources.');
+  assert.equal(placeText(['Rome'], false), 'Place: Rome.');
+  assert.equal(placeText(['Rome', 'Carnuntum'], false), 'Places: Rome; Carnuntum.');
+  assert.equal(placeText(['Antioch', 'Seleucia'], true), 'The sources disagree on the place: Antioch or Seleucia.');
+});
+
+test('forcedSpot keeps a label inside the map near either edge', () => {
+  const w = [0, 0, 1000, 500];
+  const right = forcedSpot(960, 100, 200, 1, w);
+  assert.equal(right[2], 'end');
+  assert.ok(right[3] >= 0 && right[4] <= 1000);
+  const left = forcedSpot(40, 100, 200, 1, w);
+  assert.equal(left[2], 'start');
+  assert.ok(left[3] >= 0 && left[4] <= 1000);
+});
+
+test('zoomFor and frame give the same output as the app\'s', async (t) => {
+  if (!existsSync(APP_MAP)) return t.skip('../marcus is absent');
+  let app;
+  try { app = await import(pathToFileURL(APP_MAP)); } catch (e) { return t.skip(`the app's about-map.js cannot be imported here: ${e.message}`); }
+  for (const [name, v] of Object.entries(med.views)) {
+    const pts = keyFor(med, name).map((p) => [p.id, ...project(v, p.lon, p.lat)]);
+    for (const [id] of pts) {
+      for (const ppu of [0.2, 0.343, 1]) assert.equal(zoomFor(pts, id, ppu), app.zoomFor(pts, id, ppu), `${name} ${id} ${ppu}`);
+    }
+    for (const z of [1, 2, 5.5]) assert.deepEqual(frame(v, 300, 200, z), app.frame(v, 300, 200, z), `${name} frame ${z}`);
+  }
+});
+
+test('zoomFor zooms in on Seleucia and Ctesiphon, and not on Rome in the empire view', () => {
+  const wide = layoutView(med, 'wide');
+  const base = keyFor(med, 'wide').map((p) => [p.id, ...project(wide.v, p.lon, p.lat)]);
+  assert.ok(zoomFor(base, 'ctesiphon', 0.343) > 1);
+  assert.equal(zoomFor([['a', 0, 0], ['b', 900, 900]], 'a', 0.343), 1);
+});
+
+test('crowd lists the points within reach of a tap; two or more mean a crowded tap', () => {
+  const pts = [['a', 100, 100], ['b', 110, 100], ['c', 500, 500]];
+  assert.deepEqual(crowd(pts, 104, 100, 30), ['a', 'b']);
+  assert.deepEqual(crowd(pts, 500, 500, 30), ['c']);
+  assert.deepEqual(crowd(pts, 900, 900, 30), []);
+});
+
+test('a zoomed layout shows only the places in its window, with the fan scaled by the zoom', () => {
+  const full = layoutView(med, 'wide');
+  const [, x, y] = full.pts.find(([id]) => id === 'ctesiphon');
+  const z = layoutView(med, 'wide', 6, [x, y]);
+  assert.ok(z.k < 1 && z.w[2] < full.v.w);
+  assert.ok(z.pts.length < full.pts.length);
+  const [a, b] = ['seleucia', 'ctesiphon'].map((id) => z.pts.find(([i]) => i === id));
+  assert.ok(Math.hypot(a[1] - b[1], a[2] - b[2]) >= SEP * z.k - 0.5);
+});
+
+test('phases: all closed on a narrow screen; on a wide one, those that overlap 161–180 are open', () => {
+  for (const p of med.phases) assert.equal(phaseOpen(p, true), false);
+  assert.equal(phaseOpen({ from: 120, to: 160 }, false), false);
+  assert.equal(phaseOpen({ from: 167, to: 174 }, false), true);
+});
+
+test('summary markers are decoration: the CSS gives them empty alternative text', () => {
+  assert.match(css, /content: "\+" \/ "";/);
+  assert.match(css, /content: "−" \/ "";/);
+});
+
+test('the live region is one short status line, not the whole detail box', () => {
+  assert.doesNotMatch(html, /id="rome-detail"[^>]*aria-live/);
+  assert.match(html, /id="rome-status"[^>]*aria-live="polite"/);
+  assert.equal(statusText({ name: 'Carnuntum' }, 1), 'Carnuntum: 1 event');
+  assert.equal(statusText({ name: 'Rome' }, 2), 'Rome: 2 events');
+  assert.equal(statusText({ name: 'Luoyang', ref: true }, 0), 'Luoyang: for reference');
+  assert.equal(statusText({ name: 'the Granua', line: {} }, 0), 'the Granua: named in the manuscript');
+});
+
+test('laneStrip: a label near the right end sits left of its bar, ending at the bar\'s end; wide labels get wider boxes', () => {
+  const rows = laneStrip(med, 'rome');
+  const dies = rows.find((r) => r.id === 'death');
+  assert.equal(dies.end, true);
+  const barEnd = dies.x + (dies.bx + dies.bw) / 100 * dies.w;
+  assert.ok(Math.abs(barEnd - 100) < 1e-6);
+  const early = rows.find((r) => r.id === 'accession');
+  assert.ok(early && !early.end);
+  for (const r of rows) assert.ok(r.w <= 45.001);
+});
+
+test('the strip lane is tall enough for a three-line label', () => {
+  assert.match(css, /\.strip-list \{[^}]*height: calc\(var\(--lanes\) \* 4\.2rem\)/);
+  assert.match(css, /top: calc\(var\(--lane\) \* 4\.2rem\)/);
+});
+
+test('chapterLinks give Meditations links into the app', () => {
+  assert.deepEqual(chapterLinks({ chapters: ['1.3', '2.17'] }), [
+    { ref: '1.3', href: 'https://meditations.windupworkshop.com/#/m/1.3', text: 'Meditations 1.3' },
+    { ref: '2.17', href: 'https://meditations.windupworkshop.com/#/m/2.17', text: 'Meditations 2.17' }]);
+  assert.deepEqual(chapterLinks({ chapters: [] }), []);
+  assert.deepEqual(chapterLinks({}), []);
+});
+
+test('atlas.js shows the map error for #rome-map too, and survives a missing d.med', () => {
+  assert.match(js, /for \(const id of \[[^\]]*'rome-map'[^\]]*\]\)/);
+  assert.match(js, /if \(d\.med\) renderMed/);
+});
+
+test('the toggle button has no Greek letter that reads as a Latin M', () => {
+  const sw = html.match(/<div class="switch"[\s\S]*?<\/div>/)[0];
+  assert.doesNotMatch(sw, /Μ|lang="grc"/);
+  assert.match(sw, /data-set="med"[^>]*>\s*Meditations</);
+});
+
+test('"Layers, not one author" names the two Chinese books, not "neither book"', () => {
+  const intro = html.match(/<div class="made-intro"[\s\S]*?<\/div>/)[0];
+  assert.match(intro, /neither the Tao Te Jing nor the Yi Jing/);
+  assert.doesNotMatch(intro, /neither book/);
+});
+
+test('the "Meanwhile in Rome" line is hidden under Tao and Yi', () => {
+  assert.match(js, /'era-med', 'data-texts': 'med'/);
+  assert.equal(shows('med', 'tao'), false);
+  assert.equal(shows('med', 'yi'), false);
+  assert.equal(shows('med', 'both'), true);
+  assert.match(css, /body\[data-text="tao"\] \[data-texts\]:not\(\[data-texts~="tao"\]\)/);
+  assert.match(css, /body\[data-text="yi"\] \[data-texts\]:not\(\[data-texts~="yi"\]\)/);
+});
+
+test('the footer, the open-web section and the description cover the three apps', () => {
+  const footer = html.match(/<footer>[\s\S]*<\/footer>/)[0];
+  assert.match(footer, /three apps/);
+  assert.match(footer, /<a href="https:\/\/meditations\.windupworkshop\.com\/?">Meditations<\/a>/);
+  const web = html.match(/<section id="web"[\s\S]*?<\/section>/)[0];
+  assert.match(web, /href="https:\/\/meditations\.windupworkshop\.com\/?"/);
+  assert.doesNotMatch(footer + web, /\btwo apps/);
+  assert.match(html.match(/<meta name="description" content="([^"]*)"/)[1], /Meditations/);
 });

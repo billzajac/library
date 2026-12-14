@@ -431,7 +431,7 @@ function galleryView(d, look) {
 setupSwitch();
 const d = await fetch('data/atlas.json').then((r) => { if (!r.ok) throw new Error(`data/atlas.json: ${r.status}`); return r.json(); })
   .catch((err) => {
-    for (const id of ['map', 'chars']) fill(document.getElementById(id), h('p', { class: 'muted small', text: 'The interactive parts could not load. Reload the page to try again.' }));
+    for (const id of ['map', 'rome-map', 'chars']) fill(document.getElementById(id), h('p', { class: 'muted small', text: 'The interactive parts could not load. Reload the page to try again.' }));
     throw err;
   });
 const look = lookView();
@@ -441,5 +441,5 @@ charsView(d);
 readersView(d);
 echoesView(d);
 galleryView(d, look);
-renderMed(d.med, { h, s, fill });
+if (d.med) renderMed(d.med, { h, s, fill });
 document.getElementById('built').textContent = `Data built ${d.built}.`;
