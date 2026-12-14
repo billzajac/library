@@ -258,6 +258,9 @@ eval requires the book repos.
 
 The recognition case extended the aggregate baseline using the pre-refresh Yi Jing export at `441996e`
 and Tao export at `216b576`. Those exports reproduced the previous baseline with the original queries.
+The baseline of 2026-12-14 holds main's scores with chapter search and the centred hub (book-of-changes
+and tao-of-power as deployed that day). The baseline before it held the scores from before chapter search,
+so `--check` did not see a drop of a later change: Library Tao concept hit@3 was 66 there and 97 on main.
 Adding a case while investigating a regression calls for rerunning the expanded queries against the same
 accepted exports. After a reviewed search improvement, `--update` records the new scores when the required
 orders pass. Keep the baseline with the change that explains it.
