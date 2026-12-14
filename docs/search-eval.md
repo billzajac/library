@@ -196,6 +196,8 @@ The Tao and Yi Jing pages and pills do not change. The baseline of 2026-12-14 (s
 holds these scores. Tested and not shipped, on the golden cases: a fixed offset on the Meditations scores (0.01,
 0.02 or 0.03; picked on the golden cases and zero-sum), and each book's best result first in "All"
 (`probes-fresh-2.json` fell from 15/40 to 12/40).
+Billy accepted this cost on 2026-12-14: the "All" view ranks the three books together, and a fair Marcus answer
+can come first.
 
 ## What it runs
 
