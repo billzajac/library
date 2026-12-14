@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { normText, shows, project, spread, nearest, eventsByPlace, keyFor, laneStrip, reachFor, SEP } from '../site/atlas/atlas-med.js';
+import { normText, shows, project, spread, nearest, eventsByPlace, keyFor, laneStrip, reachFor, SEP, greekRuns } from '../site/atlas/atlas-med.js';
 
 const html = readFileSync(new URL('../site/atlas/index.html', import.meta.url), 'utf8');
 const STATES = ['both', 'tao', 'yi', 'med'];
@@ -173,4 +173,11 @@ test('every event of the reign shows in its phase, and the strip rows hold the H
   const inPhases = med.phases.flatMap((p) => p.events);
   assert.deepEqual([...new Set(inPhases)].sort(), Object.keys(med.events).sort());
   assert.ok(med.strip.world.includes('daqin'));
+});
+
+test('greekRuns marks Greek words with lang grc and leaves the rest', () => {
+  assert.deepEqual(greekRuns('precepts “παραγγέλματα,” and “τὰ εἰς ἑαυτὸν ἠθικά,” ethics'), [
+    { text: 'precepts “' }, { text: 'παραγγέλματα', lang: 'grc' }, { text: ',” and “' }, { text: 'τὰ εἰς ἑαυτὸν ἠθικά', lang: 'grc' }, { text: ',” ethics' }]);
+  assert.deepEqual(greekRuns('plain'), [{ text: 'plain' }]);
+  assert.deepEqual(greekRuns(''), []);
 });

@@ -113,6 +113,20 @@ export function laneStrip(med, row) {
   return items;
 }
 
+/** Split text into runs, with lang="grc" on each run of Greek words (so a screen reader says them in Greek). */
+export function greekRuns(text) {
+  const out = [];
+  const re = /[\u0370-\u03FF\u1F00-\u1FFF]+(?:\s+[\u0370-\u03FF\u1F00-\u1FFF]+)*/g;
+  let last = 0;
+  for (const m of String(text || '').matchAll(re)) {
+    if (m.index > last) out.push({ text: text.slice(last, m.index) });
+    out.push({ text: m[0], lang: 'grc' });
+    last = m.index + m[0].length;
+  }
+  if (last < String(text || '').length) out.push({ text: text.slice(last) });
+  return out;
+}
+
 // ---- The section -----------------------------------------------------------------------------------------------------
 const VIEW_NAME = { empire: 'The empire', danube: 'The Danube', wide: 'Both empires' };
 const FONT = 34; // map units: about 12 px at 375 px width
@@ -132,7 +146,7 @@ export function renderMed(med, { h, s, fill }) {
     const names = e.places.map((id) => placeById.get(id)?.name || id);
     return [
       h('p', { class: 'muted small', text: names.length ? `${names.length > 1 ? 'Places' : 'Place'}: ${names.join('; ')}.` : 'No place is given, so it is not on the map.' }),
-      h('p', { class: 'happened', text: e.happened }),
+      h('p', { class: 'happened' }, greekRuns(e.happened).map((r) => (r.lang ? h('span', { lang: r.lang, text: r.text }) : r.text))),
       e.dateBasis ? h('p', { class: 'muted small', text: `How we date it: ${e.dateBasis}` }) : null,
       e.sources.length ? h('p', { class: 'muted small', text: `Sources: ${e.sources.map((x) => x.label).join('; ')}.` }) : null,
       h('p', { class: 'small' }, ext(WORLD_LINK, 'In the Meditations app')),
@@ -261,7 +275,7 @@ export function renderMed(med, { h, s, fill }) {
 
   // ---- made, credit
   const paras = med.made.body.split(/\n{2,}/);
-  fill(byId('made-med'), h('h3', { text: med.made.title }), paras.map((t) => h('p', { text: t })),
+  fill(byId('made-med'), h('h3', { text: med.made.title }), paras.map((t) => h('p', {}, greekRuns(t).map((r) => (r.lang ? h('span', { lang: r.lang, text: r.text }) : r.text)))),
     med.made.lines.length ? h('div', { class: 'made-lines' }, h('h4', { text: 'The lines between books' }), h('ul', {}, med.made.lines.map((t) => h('li', { text: t })))) : null);
   fill(byId('rome-credit'), 'Sources for this part: ',
     med.credit.flatMap((c, i) => [i ? '; ' : '', ext(c.href, c.text), ` (${c.licence}${c.note ? `, ${c.note}` : ''})`]),

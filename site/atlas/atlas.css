@@ -335,3 +335,7 @@ footer { border-top: 1px solid var(--rule); padding-top: 1.2rem; font-size: .92r
 .made-lines ul { margin: 0; padding-left: 1.1rem; color: var(--ink-2); font-size: 1rem; }
 .book-col[data-texts="med"] h3 { color: var(--ink); }
 .book-col[data-texts="med"] > p { color: var(--ink-2); }
+.phase > summary, .ev > summary { position: relative; padding-right: 2rem; }
+.phase > summary::after, .ev > summary::after { content: "+"; position: absolute; right: .2rem; top: .5rem; font: 500 1.2rem/1 var(--mono); color: var(--ink-3); }
+.phase[open] > summary::after, .ev[open] > summary::after { content: "−"; }
+.map-detail h4 { margin-top: .5rem; }
