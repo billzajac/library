@@ -5,7 +5,7 @@
   --rule: #c9bfa9; --seal: #a63a2a; --seal-ink: #fff8ef; --wash: rgba(166,58,42,.08);
   --tao: #a63a2a; --yi: #3b4a6b; --jade: #3f6b5c; --med: #7b2f3b;
   --land: #e6dcc6; --sea: #d9e0dc; --river: #6f8fa3; --river-ink: #3f5a6b; --ref: #8a8170;
-  --serif: "EB Garamond", "Iowan Old Style", Palatino, Georgia, serif;
+  --serif: "EB Garamond", "Noto Serif TC", "Iowan Old Style", Palatino, Georgia, serif;
   --han: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   --measure: 40rem;

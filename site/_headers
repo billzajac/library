@@ -4,3 +4,7 @@
 /atlas/forms/*
   Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:
   X-Content-Type-Options: nosniff
+
+# Every page: fonts load from this site only (the fonts are self-hosted in /fonts/). Other kinds of load are not limited here.
+/*
+  Content-Security-Policy: font-src 'self'

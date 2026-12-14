@@ -1,7 +1,7 @@
 :root {
   --paper: #f4efe4; --paper-2: #ebe4d4; --ink: #1d1b18; --ink-2: #4a453d; --ink-3: #6f675a;
   --rule: #c9bfa9; --seal: #a63a2a; --seal-ink: #fff8ef; --jade: #3f6b5c;
-  --serif: "EB Garamond", "Iowan Old Style", Palatino, Georgia, serif;
+  --serif: "EB Garamond", "Noto Serif TC", "Iowan Old Style", Palatino, Georgia, serif;
   --han: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   color-scheme: light;

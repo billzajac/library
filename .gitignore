@@ -6,3 +6,6 @@ site/model/bge/model.*.bin
 site/ort/
 # Written by npm run deploy: the commit in the footer (site/build-stamp.js).
 site/build.json
+
+# Raw font files (scripts/fonts.py fetches them, pinned in sources/pins.json) and the lists font-chars.mjs writes.
+sources/raw/
