@@ -1,7 +1,7 @@
 // The Atlas: map, time ribbon, layers, characters, readers, echoes, art. Data: data/atlas.json, built from the two
 // apps by scripts/build-atlas.mjs. Text goes into the page through textContent only.
 import { takeTap, blink, focusQuiet } from '/trail.js';
-import { normText, shows } from './atlas-med.js';
+import { normText, shows, renderMed } from './atlas-med.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -39,7 +39,7 @@ function setupSwitch() {
     v = normText(v);
     document.body.dataset.text = v;
     // The skip link goes to the first map that shows: the Roman section when Meditations is chosen.
-    document.getElementById('skip')?.setAttribute('href', v === 'med' ? '#made' : '#where');
+    document.getElementById('skip')?.setAttribute('href', v === 'med' ? '#rome' : '#where');
     for (const b of btns) b.setAttribute('aria-pressed', String(b.dataset.set === v));
     if (push) {
       const u = new URL(location.href);
@@ -142,6 +142,8 @@ function ribbonView(d, look) {
     fill(panel,
       h('div', { class: 'era-head' }, h('h3', { text: e.name }), h('span', { class: 'muted', text: e.dates })),
       h('p', { class: 'era-note', text: e.note }),
+      // The Han card spans the reign of Marcus: one line, shown under All only (#rome is hidden for Tao and Yi).
+      e.span[0] <= 161 && e.span[1] >= 180 ? h('p', { class: 'era-med', 'data-texts': 'med' }, 'Meanwhile in Rome: Marcus Aurelius, 161–180. ', h('a', { href: '#rome', text: 'Two empires, one century' })) : null,
       e.area ? h('div', { class: 'era-area' }, h('div', { class: 'era-bar', role: 'img', 'aria-label': `Peak area about ${e.area} million square kilometres` }, bar(e.area / 15)),
         h('span', { text: `≈ ${e.area} million km² at its peak (rough estimates; others differ)` })) : null,
       art.length ? h('div', { class: 'thumbs', 'data-texts': 'tao' }, art.map((a) => thumb(a, () => look.open(a, art)))) : null,
@@ -439,4 +441,5 @@ charsView(d);
 readersView(d);
 echoesView(d);
 galleryView(d, look);
+renderMed(d.med, { h, s, fill });
 document.getElementById('built').textContent = `Data built ${d.built}.`;

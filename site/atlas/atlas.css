@@ -3,7 +3,7 @@
   --paper: #f4efe4; --paper-2: #ebe4d4; --paper-3: #e2d9c4;
   --ink: #1d1b18; --ink-2: #4a453d; --ink-3: #635b4e;
   --rule: #c9bfa9; --seal: #a63a2a; --seal-ink: #fff8ef; --wash: rgba(166,58,42,.08);
-  --tao: #a63a2a; --yi: #3b4a6b; --jade: #3f6b5c;
+  --tao: #a63a2a; --yi: #3b4a6b; --jade: #3f6b5c; --med: #7b2f3b;
   --land: #e6dcc6; --sea: #d9e0dc; --river: #6f8fa3; --river-ink: #3f5a6b; --ref: #8a8170;
   --serif: "EB Garamond", "Iowan Old Style", Palatino, Georgia, serif;
   --han: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
@@ -16,7 +16,7 @@
     --paper: #14120f; --paper-2: #1d1a16; --paper-3: #26221c;
     --ink: #ece4d4; --ink-2: #c4baa6; --ink-3: #9a907d;
     --rule: #3a342b; --seal: #d0624c; --seal-ink: #1a0e0a; --wash: rgba(208,98,76,.14);
-    --tao: #d0624c; --yi: #9aa9cf; --jade: #7fb3a1;
+    --tao: #d0624c; --yi: #9aa9cf; --jade: #7fb3a1; --med: #d98a92;
     --land: #2a261f; --sea: #171a1a; --river: #5f8296; --river-ink: #9fc0d2; --ref: #8a8170;
     color-scheme: dark;
   }
@@ -272,8 +272,66 @@ dialog#look::backdrop { background: rgba(10,8,6,.72); }
 .go { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.4rem 2rem; }
 .go-col { display: grid; gap: .6rem; align-content: start; border-top: 2px solid var(--tao); padding-top: .9rem; }
 .go-col[data-texts="yi"] { border-color: var(--yi); }
+.go-col[data-texts="med"] { border-color: var(--med); }
 .go-col:not([data-texts]) { border-color: var(--rule); }
 .go-col h3 span { color: var(--seal); }
 .go-col ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .4rem; font-size: 1rem; color: var(--ink-2); }
 footer { border-top: 1px solid var(--rule); padding-top: 1.2rem; font-size: .92rem; color: var(--ink-3); display: grid; gap: .5rem; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }
+
+/* Meditations: Two empires, one century */
+.era-med { max-width: var(--measure); font-size: 1rem; color: var(--ink-2); border-left: 2px solid var(--med); padding-left: .8rem; }
+.view-tabs { display: flex; flex-wrap: wrap; gap: .4rem; }
+.view-tabs button { appearance: none; border: 1px solid var(--rule); background: var(--paper); border-radius: 999px; padding: .3rem .95rem; cursor: pointer; min-height: 44px; }
+.view-tabs button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.rome-map svg { cursor: pointer; }
+.rm-dot { fill: var(--med); stroke: var(--paper); stroke-width: 3; }
+.rm-pt.approx .rm-dot { fill: var(--paper); stroke: var(--med); stroke-width: 5; }
+.rm-ring { fill: none; stroke: var(--ink); stroke-width: 4; }
+.rm-lead line { stroke: var(--ink-3); stroke-width: 2; }
+.rm-lead circle { fill: var(--ink-3); }
+.rm-label { font: 500 34px var(--serif); fill: var(--ink); paint-order: stroke; stroke: var(--land); stroke-width: 9px; stroke-linejoin: round; pointer-events: none; }
+.rm-label.on { font-weight: 700; fill: var(--med); }
+.rome-map { background: var(--sea); }
+.sym.hollow { background: var(--paper); border: 2px solid var(--med); }
+#rome .sym { background: var(--med); }
+#rome .sym.hollow { background: var(--paper); }
+#rome .map-detail { border-left-color: var(--med); }
+#rome .map-key button { min-height: 44px; }
+#rome .eyebrow, #made-med h3 span { color: var(--med); }
+.rm-line { display: grid; gap: .2rem; border-left: 2px solid var(--med); padding-left: .7rem; }
+.rm-event { display: grid; gap: .35rem; border-top: 1px solid var(--rule); padding-top: .6rem; }
+.rm-head { display: grid; gap: .1rem; }
+.rm-head b { font-weight: 600; }
+.when { font: .76rem var(--mono); color: var(--ink-3); }
+.map-detail h4, .rome-h3 + * h4, .strip-row h4 { font: 500 .74rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.happened { color: var(--ink-2); font-size: 1rem; }
+.rome-h3 { margin-top: .6rem; }
+.phases { display: grid; gap: .6rem; }
+.phase { border: 1px solid var(--rule); border-radius: 6px; background: var(--paper); }
+.phase > summary { cursor: pointer; list-style: none; padding: .6rem .9rem; min-height: 44px; display: grid; gap: .1rem; font-size: 1.1rem; }
+.phase > summary::-webkit-details-marker, .ev > summary::-webkit-details-marker { display: none; }
+.phase[open] > summary { border-bottom: 1px solid var(--rule); color: var(--med); }
+.phase-events { list-style: none; margin: 0; padding: .3rem .9rem .6rem; display: grid; gap: 0; }
+.ev > summary { cursor: pointer; list-style: none; padding: .5rem 0; min-height: 44px; display: grid; gap: .1rem; }
+.ev[open] > summary { color: var(--med); }
+.ev-body { display: grid; gap: .45rem; padding: 0 0 .8rem .8rem; border-left: 2px solid var(--med); }
+.strip { display: grid; gap: 1rem; }
+.strip-row { display: grid; gap: .5rem; }
+.strip-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.strip-list li { display: grid; gap: .1rem; border-left: 2px solid var(--med); padding-left: .7rem; font-size: 1rem; }
+.strip-row:nth-of-type(2) .strip-list li, .strip-row:last-child .strip-list li { border-color: var(--ink-3); }
+.strip-bar, .strip-axis { display: none; }
+@media (min-width: 820px) {
+  .strip-list { display: block; position: relative; height: calc(var(--lanes) * 3.1rem); }
+  .strip-list li { position: absolute; left: calc(var(--x) * 1%); width: calc(var(--w) * 1%); top: calc(var(--lane) * 3.1rem); border: 0; padding: 0; font-size: .92rem; line-height: 1.2; gap: .25rem; }
+  .strip-bar { display: block; position: relative; height: 8px; }
+  .strip-bar::before { content: ""; position: absolute; left: calc(var(--bx) * 1%); width: calc(var(--bw) * 1%); min-width: 4px; height: 100%; background: var(--med); border-radius: 2px; }
+  .strip-row:last-child .strip-bar::before { background: var(--ink-3); }
+  .strip-axis { display: block; position: relative; height: 1.1rem; border-top: 1px solid var(--rule); font: .72rem var(--mono); color: var(--ink-3); }
+  .strip-axis span { position: absolute; left: calc(var(--x) * 1%); top: .1rem; }
+}
+.made-lines { display: grid; gap: .4rem; }
+.made-lines ul { margin: 0; padding-left: 1.1rem; color: var(--ink-2); font-size: 1rem; }
+.book-col[data-texts="med"] h3 { color: var(--ink); }
+.book-col[data-texts="med"] > p { color: var(--ink-2); }

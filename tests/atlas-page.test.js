@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { normText, shows } from '../site/atlas/atlas-med.js';
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { normText, shows, project, spread, nearest, eventsByPlace, keyFor, laneStrip, reachFor, SEP } from '../site/atlas/atlas-med.js';
 
 const html = readFileSync(new URL('../site/atlas/index.html', import.meta.url), 'utf8');
 const STATES = ['both', 'tao', 'yi', 'med'];
@@ -33,7 +34,7 @@ test('every button\'s data-set is a value normText returns', () => {
 });
 
 // The plan's table: which states show each section and its contents entry (null: every state).
-const TABLE = { where: 'tao yi', when: 'tao yi', made: null, characters: 'tao yi', readers: 'tao yi', echoes: 'tao', art: 'tao yi', web: null, 'read-on': null };
+const TABLE = { where: 'tao yi', when: 'tao yi', rome: 'med', made: null, characters: 'tao yi', readers: 'tao yi', echoes: 'tao', art: 'tao yi', web: null, 'read-on': null };
 
 const sectionTexts = (id) => {
   const m = html.match(new RegExp(`<section id="${id}"[^>]*>`));
@@ -73,4 +74,103 @@ test('under Meditations, no section named only for Tao or Yi shows', () => {
 
 test('no eyebrow keeps a hard number (hidden sections would leave gaps)', () => {
   assert.doesNotMatch(html, /class="eyebrow">\d ·/);
+});
+
+// ---- The section: helpers ---------------------------------------------------------------------------------------------
+const atlas = JSON.parse(readFileSync(new URL('../site/atlas/data/atlas.json', import.meta.url), 'utf8'));
+const med = atlas.med;
+const APP_MAP = fileURLToPath(new URL('../../marcus/app/js/views/about-map.js', import.meta.url));
+const REAL_PLACES = fileURLToPath(new URL('../../marcus/app/data/places.json', import.meta.url));
+
+test('the Roman section exists, shows only under Meditations (and All), and has its heading', () => {
+  assert.equal(shows(sectionTexts('rome'), 'med'), true);
+  assert.equal(shows(sectionTexts('rome'), 'both'), true);
+  assert.equal(shows(sectionTexts('rome'), 'tao'), false);
+  assert.equal(shows(sectionTexts('rome'), 'yi'), false);
+  assert.match(html, /<h2 id="rome-h">Two empires, one century<\/h2>/);
+});
+
+test('project: the north-west corner of a view window is [0, 0]', () => {
+  for (const v of Object.values(med.views)) {
+    const [W, , , N] = v.window;
+    assert.deepEqual(project(v, W, N), [0, 0]);
+  }
+  const v = med.views.empire;
+  const [x, y] = project(v, 12.492, 41.89);
+  assert.ok(x > 0 && x < v.w && y > 0 && y < v.h);
+});
+
+test('spread and nearest give the same output as the app\'s, on the real places of every view', async (t) => {
+  if (!existsSync(APP_MAP) || !existsSync(REAL_PLACES)) return t.skip('../marcus is absent');
+  let app;
+  try { app = await import(pathToFileURL(APP_MAP)); } catch (e) { return t.skip(`the app's about-map.js cannot be imported here: ${e.message}`); }
+  const all = JSON.parse(readFileSync(REAL_PLACES, 'utf8')).places;
+  for (const [name, v] of Object.entries(med.views)) {
+    const here = all.filter((p) => app.inside(v, p));
+    const pts = here.map((p) => [p.id, ...app.project(v, p)]);
+    assert.deepEqual(pts.map(([, x, y]) => [x, y]), here.map((p) => project(v, p.lon, p.lat)), `${name}: project`);
+    const box = [12, 12, v.w - 12, v.h - 12];
+    assert.deepEqual([...spread(pts, 34, box)], [...app.spread(pts, 34, box)], `${name}: spread`);
+    for (const [, x, y] of pts) assert.equal(nearest(pts, x + 3, y - 2, 30), app.nearest(pts, x + 3, y - 2, 30), `${name}: nearest`);
+  }
+});
+
+test('after spread, Seleucia and Ctesiphon in the wide view are 33.5 map units apart and inside the view box', (t) => {
+  if (!existsSync(REAL_PLACES)) return t.skip('../marcus is absent');
+  const all = JSON.parse(readFileSync(REAL_PLACES, 'utf8')).places;
+  const v = med.views.wide;
+  const pts = ['seleucia', 'ctesiphon', 'babylon', 'antioch', 'rome'].map((id) => { const p = all.find((x) => x.id === id); return [id, ...project(v, p.lon, p.lat)]; });
+  const box = [12, 12, v.w - 12, v.h - 12];
+  const moved = spread(pts, SEP, box);
+  const at = Object.fromEntries(pts.map(([id, x, y]) => [id, [x + (moved.get(id)?.[0] || 0), y + (moved.get(id)?.[1] || 0)]]));
+  assert.ok(Math.hypot(at.seleucia[0] - at.ctesiphon[0], at.seleucia[1] - at.ctesiphon[1]) >= 33.5);
+  for (const [x, y] of Object.values(at)) assert.ok(x >= 0 && x <= v.w && y >= 0 && y <= v.h);
+  // Each can be chosen on its own: from its own dot, the nearest point is itself.
+  for (const [id, [x, y]] of Object.entries(at)) assert.equal(nearest(Object.entries(at).map(([i, [a, b]]) => [i, a, b]), x, y, 22), id);
+});
+
+test('reachFor turns 22 CSS px into map units with the rendered width', () => {
+  assert.equal(reachFor(1000, 343), 22 * 1000 / 343);
+  assert.ok(reachFor(1000, 0) > 0);
+});
+
+test('eventsByPlace lists an event with two places under both, and leaves out placeless ones', () => {
+  const by = eventsByPlace(med);
+  const two = Object.values(med.events).find((e) => e.places.length > 1);
+  assert.ok(two, 'the real data has an event with a list of places');
+  for (const id of two.places) assert.ok(by.get(id).includes(two.id), `${two.id} under ${id}`);
+  const none = Object.values(med.events).filter((e) => !e.places.length);
+  assert.ok(none.length > 0);
+  for (const e of none) for (const list of by.values()) assert.ok(!list.includes(e.id));
+  // Every place on the map has something to show: an event or a manuscript line.
+  for (const p of med.places) assert.ok(by.get(p.id)?.length || p.line, `${p.id} has an event or a line`);
+});
+
+test('the key of a view lists only the places inside view.window', () => {
+  for (const [name, v] of Object.entries(med.views)) {
+    const keyIds = keyFor(med, name).map((p) => p.id);
+    const [W, E, S, N] = v.window;
+    for (const p of med.places) assert.equal(keyIds.includes(p.id), p.lon > W && p.lon < E && p.lat > S && p.lat < N, `${name}: ${p.id}`);
+  }
+});
+
+test('laneStrip: bars at their years, no two labels share a lane and overlap', () => {
+  const rows = laneStrip(med, 'world');
+  assert.ok(rows.length >= 6);
+  for (const r of rows) {
+    assert.ok(r.x >= 0 && r.x + r.w <= 100.001, `${r.id} inside the strip`);
+    assert.ok(r.bx >= 0 && r.bx + r.bw <= 100.001, `${r.id} bar inside its box`);
+  }
+  for (const a of rows) for (const b of rows) {
+    if (a.id < b.id && a.lane === b.lane) assert.ok(a.x + a.w <= b.x + 1e-9 || b.x + b.w <= a.x + 1e-9, `${a.id} and ${b.id} overlap in lane ${a.lane}`);
+  }
+  const years = (id) => [med.events[id].from, med.events[id].to];
+  const t = rows.find((r) => r.id === 'tanshihuai');
+  assert.deepEqual(years(t.id), [156, 166]);
+});
+
+test('every event of the reign shows in its phase, and the strip rows hold the Han events', () => {
+  const inPhases = med.phases.flatMap((p) => p.events);
+  assert.deepEqual([...new Set(inPhases)].sort(), Object.keys(med.events).sort());
+  assert.ok(med.strip.world.includes('daqin'));
 });

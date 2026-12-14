@@ -39,7 +39,7 @@
       <button type="button" data-set="med" aria-pressed="false"><span lang="grc" aria-hidden="true">Μ</span> Meditations</button>
     </div>
     <ol class="toc" aria-label="Contents">
-      <li data-texts="tao yi"><a href="#where">Where</a></li><li data-texts="tao yi"><a href="#when">When, and under which powers</a></li><li><a href="#made">How each book was made</a></li>
+      <li data-texts="tao yi"><a href="#where">Where</a></li><li data-texts="tao yi"><a href="#when">When, and under which powers</a></li><li data-texts="med"><a href="#rome">Two empires, one century</a></li><li><a href="#made">How each book was made</a></li>
       <li data-texts="tao yi"><a href="#characters">The characters</a></li><li data-texts="tao yi"><a href="#readers">Readers</a></li><li data-texts="tao"><a href="#echoes">Echoes in our time</a></li>
       <li data-texts="tao yi"><a href="#art">Art</a></li><li><a href="#web">Why the open web</a></li><li><a href="#read-on">Read on</a></li>
     </ol>
@@ -71,11 +71,30 @@
     <div class="era" id="era"></div>
   </section>
 
+  <section id="rome" data-texts="med" aria-labelledby="rome-h">
+    <div class="sec-head"><span class="eyebrow">Where and when · Rome</span><h2 id="rome-h">Two empires, one century</h2>
+      <p class="col">Marcus Aurelius was emperor of Rome from 161 to 180. In those years the Eastern Han ruled China. Choose a place on the map or in the list to read what happened there. The phases follow the reign, and the strip puts the years of the two empires side by side. Filled points are places that Pleiades gives. Hollow points stand for an area, or are points we chose.</p></div>
+    <div class="view-tabs" id="rome-views" role="group" aria-label="Map view"></div>
+    <div class="map-wrap">
+      <div class="map-box rome-map" id="rome-map"><p class="muted small">The map needs JavaScript.</p></div>
+      <div class="map-side">
+        <div class="map-detail" id="rome-detail" aria-live="polite" aria-atomic="true"><p class="muted">Choose a place on the map or in the list.</p></div>
+        <ul class="map-key" id="rome-key" aria-label="Places in this view"></ul>
+      </div>
+    </div>
+    <h3 class="rome-h3">The reign in phases</h3>
+    <div class="phases" id="rome-phases"></div>
+    <h3 class="rome-h3">Two empires, side by side</h3>
+    <div class="strip" id="rome-strip"></div>
+    <p class="muted small" id="rome-credit"></p>
+  </section>
+
   <section id="made" aria-labelledby="made-h">
     <div class="sec-head"><span class="eyebrow">Made</span><h2 id="made-h">How each book was made</h2>
       <div class="made-intro" data-texts="tao yi"><h3>Layers, not one author</h3>
       <p class="col">Most scholars now think that neither book has one author or one date. Each grew in layers, and the tombs have given back copies older than any that scholars knew a century ago. Open a layer to read it.</p></div></div>
     <div class="made">
+      <article class="book-col" id="made-med" data-texts="med"></article>
       <article class="book-col" data-texts="tao">
         <h3><span lang="zh-Hant">道德經</span> Tao Te Jing</h3>
         <p>About 5,000 characters in 81 short chapters. It is compressed, often rhymed, often paradoxical. Many lines have no stated subject and no tense. That openness is one reason why there are hundreds of translations.</p>
@@ -180,6 +199,14 @@
           <li><a href="https://yijing.windupworkshop.com/#/about?s=binary">About: binary and logic</a>, from Shao Yong to Leibniz</li>
           <li><a href="https://yijing.windupworkshop.com/#/about?s=trigrams">About: the trigrams</a></li>
           <li><a href="https://yijing.windupworkshop.com/#/about?s=translation">About: the translation</a></li>
+        </ul>
+      </div>
+      <div class="go-col" data-texts="med">
+        <h3><span lang="grc" aria-hidden="true">Μ</span> Meditations</h3>
+        <ul>
+          <li><a href="https://meditations.windupworkshop.com/">Open the app</a>: draw one of the 486 chapters</li>
+          <li><a href="https://meditations.windupworkshop.com/#/world">The world around the book</a>: places, years and sources</li>
+          <li><a href="https://meditations.windupworkshop.com/#/about?s=survival">About: how the text survived</a></li>
         </ul>
       </div>
       <div class="go-col">
