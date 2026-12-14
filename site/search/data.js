@@ -9,7 +9,8 @@ export const DIM = 256;
  * Merge per-book data. parts: [{ book: { id, title, origin }, ix, vecs (ArrayBuffer), lib, idx? }]; idx is the
  * loadIndex() result when the caller has it (loadBooks), else it is made here.
  * index: what rank() reads, over all books; each doc keeps its fields and adds book (id), href, context,
- * label, and n (its place in its own book). books: id -> { title, origin, offset, count, vecsHash }.
+ * label, and n (its place in its own book). books: id -> { title, origin, offset, count, vecsHash, hub? }; hub is
+ * false when books.json lists the book with "hub": false (deep-data.js mergeDeep).
  */
 export function mergeBooks(parts) {
   const loaded = parts.map((p) => ({ ...p, idx: p.idx ?? loadIndex(p.ix, p.vecs) }));
@@ -28,7 +29,7 @@ export function mergeBooks(parts) {
     index.texts.push(...idx.texts);
     index.titles.push(...idx.titles);
     index.names.push(...idx.names);
-    books[book.id] = { title: book.title, origin: book.origin, offset, count: idx.docs.length, vecsHash: ix.vecsHash };
+    books[book.id] = { title: book.title, origin: book.origin, offset, count: idx.docs.length, vecsHash: ix.vecsHash, ...(book.hub === false ? { hub: false } : {}) };
   }
   return { index, books };
 }
@@ -137,6 +138,16 @@ export async function loadModel({ fetchFn = (...a) => fetch(...a), timeout = MOD
   }
 }
 
+/**
+ * Doc types that word search under "All" leaves out; a book's pill keeps them, and chapter search keeps them (the
+ * book's hub counts them: deep-data.js). A parallel doc of Meditations ("4.3 and Daodejing 60")
+ * quotes a chapter of another book of the Library. Under "All" that book's own chapter answers, and the quote took
+ * its place: with it, the Library's literal recall@10 fell from 100 to 88 (Yi Jing) and to 92 (Tao) (2026-12-14).
+ */
+export const NOT_IN_ALL = new Set(['parallel']);
+/** True when doc d of the merged index takes part in "All". */
+export const inAll = (doc) => !NOT_IN_ALL.has(doc.type);
+
 /** Under "All", each book keeps at least this many places (or all its results, when it has fewer). */
 export const RESERVED = 10;
 
@@ -145,11 +156,11 @@ export const RESERVED = 10;
  * so a book with high word scores does not push the other books under the cut. Then the lists merge: the word
  * matches (exact) of all books first, by score; then the meaning-only matches, by score. When more than limit
  * results remain, results drop from the end of that order, but each book keeps min(its count, RESERVED) places
- * (less when the books are so many that their places would pass limit).
+ * (less when the books are so many that their places would pass limit). NOT_IN_ALL types take no part.
  * bookIds: the books in index (the keys of mergeBooks().books). Returns [doc, score, exact], as searchResults.
  */
 export function searchAll(model, q, index, bookIds, { limit = 40 } = {}) {
-  const per = bookIds.map((id) => searchResults(model, q, index, { filter: (d) => index.docs[d].book === id, limit }));
+  const per = bookIds.map((id) => searchResults(model, q, index, { filter: (d) => index.docs[d].book === id && inAll(index.docs[d]), limit }));
   const all = per.flat();
   const byScore = (a, b) => b[1] - a[1];
   const merged = [...all.filter(([, , e]) => e !== false).sort(byScore), ...all.filter(([, , e]) => e === false).sort(byScore)];

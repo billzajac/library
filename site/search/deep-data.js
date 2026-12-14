@@ -30,7 +30,9 @@ export function mergeDeep(index, books, deeps) {
     vecs.set(d.vecs, b.offset * DEEP_DIM);
     for (let i = 0; i < b.count; i++) units[b.offset + i] = d.units[i];
     cutoff[id] = d.cutoff;
-    hubs[id] = d.hub || null;
+    // "hub": false in books.json: a zero hub, which is centred, so the book keeps its mean against the others and
+    // "All" keeps the other books' hubs. Meditations ranks better without its hub (docs/search-eval.md, 2026-12-14).
+    hubs[id] = b.hub === false ? new Array(Math.max(0, ...d.units) + 1).fill(0) : d.hub || null;
   }
   return { vecs, units, cutoff, hubs, ids: Object.keys(cutoff) };
 }
@@ -52,8 +54,9 @@ export const corpus = (index, b) => ({ texts: index.texts.slice(b.offset, b.offs
  * The results of the Library page for q: { mode, rows }, as searchDeep in the books.
  * book: null for "All", else one book's id (its pill). ctx: { encode, direction, merged: mergeDeep() } or null.
  * - "All" goes to chapter search when every book of the index has vectors (merged.ids) and routeDeep says so on
- *   the merged index; each book keeps up to 10 chapters (mergeChapters), 40 in all. Hubs: hubsFor(). The off-topic filter uses the
- *   best doc over all books and the highest cut-off of the books.
+ *   the merged index; each book keeps up to 10 chapters (mergeChapters), 40 in all. NOT_IN_ALL docs (data.js) stay
+ *   in chapter search: the book's hub counts them. Hubs: hubsFor(). The off-topic filter uses the best doc over the
+ *   books of the surface and the highest cut-off of those books (a pill: its own book's).
  * - A book's pill goes to chapter search when that book has vectors and routeDeep says so on that book.
  * - Else word search: searchAll() for "All", searchResults() for a pill.
  */
@@ -69,6 +72,9 @@ export async function searchAllDeep(model, q, index, books, ctx, { book = null }
   const hubs = hubsFor(ctx.merged, use);
   const lists = use.map((id) => [id, chapterRank(qv, ctx.merged, { filter: (d) => index.docs[d].book === id, hub: hubs?.[id] ?? null })]);
   const best = Math.max(...lists.flatMap(([, rows]) => rows.map((r) => r[2])));
+  // A pill keeps its own book's cut-off, as on the book's page. The highest cut-off (that of "All") emptied the
+  // Meditations pill for "How do you set a fair limit when someone asks too much?" (best 0.619) to stop "recipe
+  // for banana bread without eggs" (0.618): no cut-off parts them (docs/search-eval.md, 2026-12-14).
   const cutoff = Math.max(...use.map((id) => ctx.merged.cutoff[id]));
   if (!gateAccepts(qv, ctx.direction, best, cutoff)) return { mode: 'empty', rows: [] };
   const rows = book ? lists[0][1].slice(0, DEEP_LIMIT) : mergeChapters(lists);

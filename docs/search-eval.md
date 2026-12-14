@@ -5,8 +5,8 @@ a change to ranking, cut-offs, the model, or a book's text. Also run it when a s
 
 ## Run it
 
-The eval needs the two book repos next to this one (`../book-of-changes`, `../tao-of-power`), with their
-search data built (`npm run build` in each book).
+The eval needs the three book repos next to this one (`../book-of-changes`, `../tao-of-power`, `../marcus`),
+with their search data built (`npm run build` in each book).
 
 ```sh
 npm run eval                # scores, top-three misses, and required chapter orders
@@ -16,7 +16,7 @@ npm run eval -- --update    # write a new baseline if the required chapter order
 npm run eval -- --json      # scores only, as JSON
 ```
 
-Pass `--yijing <repo>` or `--tao <repo>` when a book repo is in another folder.
+Pass `--yijing <repo>`, `--tao <repo>` or `--meditations <repo>` when a book repo is in another folder.
 
 ## Chapter search
 
@@ -137,6 +137,47 @@ ship rule above still reads as failed; the golden gains are real and the held-ou
 baseline was not updated: every gate passes against it. If a later change needs a clean comparison, the state
 before the hub is book-of-changes `5a4f001`, tao-of-power `50764fd`, and this repo before the Library port.
 
+
+### Meditations joins the Library (2026-12-14)
+
+Meditations is the third book of the search. Its page has word search only, so the eval runs its own page that
+way (`BOOKS` `wordsOnly`), and the Library runs use its chapter vectors. Four changes came with it. Each number
+below compares main (two books) with three books, on chapter search unless the line says otherwise.
+
+1. **Parallel docs leave word search under "All".** A Meditations parallel doc ("4.3 and Daodejing 60") quotes
+   a chapter of another book. Under "All" it took that chapter's place: literal recall@10 fell from 100 to 88
+   (Yi Jing) and to 92 (Tao). With `NOT_IN_ALL` (`data.js`) it is 100 for both. A pill keeps the parallels.
+   Chapter search keeps them too, because the book's hub counts them.
+2. **No hub for Meditations** (`"hub": false` in `books.json`: a zero hub). The Meditations hub spreads 3 to 4
+   times wider than the other two (standard deviation 0.018, against 0.004 for Tao and 0.006 for Yi Jing). Its
+   chapters with many notes are the famous ones, and the hub moves them down: 2.1 has +0.040. On the 12 concept
+   cases of `eval/golden/meditations.json` (written before any run), the pill gave hit@1 4 → 8 and hit@10 10 →
+   12 without the hub, and no case fell. In "All", Meditations concept hit@3 went 50 → 67 and hit@10 67 → 92.
+   For Yi Jing, hit@3 went 70 → 73. For Tao, hit@3 went 90 → 86 (one case). `probes-fresh-2.json` stayed 15/40.
+3. **The pill keeps its own cut-off.** "recipe for banana bread without eggs" (best 0.618) and "best way to
+   unclog a kitchen sink" show results on the Meditations pill. The highest cut-off of the books (0.633, as "All"
+   uses) hides them, and also hides "How do you set a fair limit when someone asks too much?" (0.619), a held-out
+   answerable control. No cut-off parts them. An empty pill says only "Nothing close", so a lost answer costs the
+   reader more than Marcus 4.30 ("Without a Tunic") for a bread recipe. The two questions are on the surface's known
+   list (`KNOWN_SHOWN`); any other unrelated question that shows fails the gate. "All" shows neither.
+4. **The eval counts a Greek word.** A Greek word doc has its lemma as its key and its chapters in `units`; the
+   metrics count its first unit (`unitRanking`). Before, "ἀόργητος" read as a miss although the word showed.
+
+**What a third book costs the other two.** Library Tao concept hit@3 falls from 97 to 86, and Yi Jing from 79 to
+73. The new misses are fair answers from Marcus. In four of the five, the wanted chapter stays at place 4 or 5:
+
+| Query | First places in "All" | Wanted at |
+|---|---|---|
+| living simply without desires | 3.7 Walls and Curtains, 4.30 Without a Tunic, 8.48 | Tao 19 at 4 |
+| returning to calm and the source | 7.28 Draw Yourself In, 5.2 Into Complete Calm | Tao 16 at 5 |
+| compassion, frugality, and not putting myself first | 9.42 The Eye Asks No Pay, Tao 44, 8.26 | Tao 67 at 4 |
+| everything is falling apart | 9.35 Loss Is Change, 8.18 Nothing Falls Out of the World | Yi Jing 23 or 12: past place 5 |
+| hiding my talent in a bad situation | 1.17, 4.49 Like the Headland, Tao 20 | Yi Jing 36 at 5 |
+
+The Tao and Yi Jing pages and pills do not change. The baseline of 2026-12-14 (second update)
+holds these scores. Tested and not shipped, on the golden cases: a fixed offset on the Meditations scores (0.01,
+0.02 or 0.03; picked on the golden cases and zero-sum), and each book's best result first in "All"
+(`probes-fresh-2.json` fell from 15/40 to 12/40).
 
 ## What it runs
 

@@ -259,3 +259,15 @@ test('searchAll: under the cap every result stays; the limit option caps it', ()
   const per = ['tao', 'yijing'].reduce((s, id) => s + searchResults(model, 'water', two.index, { filter: (d) => two.index.docs[d].book === id }).length, 0);
   assert.equal(a.length, per);
 });
+
+test('searchAll leaves out parallel docs (a quote of another book of the Library); a pill keeps them', () => {
+  const med = makeBook('meditations', 'Meditations', [
+    ['parallel', '4.3 and Daodejing 60', 'Cooking a small fish: the Daodejing and the quiet mind.'],
+    ['chapter', '4.3 Retreat', 'Retreat into yourself, a quiet mind.'],
+  ]);
+  const { index, books } = mergeBooks([tao(), med]);
+  const all = searchAll(model, 'small fish', index, Object.keys(books));
+  assert.ok(!all.some(([d]) => index.docs[d].type === 'parallel'), 'All shows the book\'s own chapter, not the quote');
+  const pill = searchResults(model, 'small fish', index, { filter: (d) => index.docs[d].book === 'meditations' });
+  assert.ok(pill.some(([d]) => index.docs[d].type === 'parallel'), 'the pill keeps it');
+});

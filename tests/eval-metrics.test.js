@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { unitOf, unitRanking, scoreCase, summarize, validateGolden, compareBaseline } from '../scripts/eval/metrics.mjs';
+import { unitOf, unitRanking, scoreCase, summarize, validateGolden, compareBaseline, offTopicPass } from '../scripts/eval/metrics.mjs';
 
 test('unitOf: number, array, string, zero', () => {
   assert.equal(unitOf(5), 5);
@@ -136,4 +136,20 @@ test('compareBaseline: drops, the tolerance edge, missing parts, changed counts'
   assert.match(compareBaseline(base, noKind)[0], /none: not in this report/);
   const noScore = { tao: { all: { n: 50, hit1: 0.14 }, none: { n: 2, empty: 1 } } };
   assert.match(compareBaseline(base, noScore)[0], /mrr: missing/);
+});
+
+test('unitRanking: a doc with no unit in its key counts as the first unit it links to (a Greek word of Meditations)', () => {
+  const docs = [{ key: 'ἀόργητος', units: [1, 7], book: 'meditations' }, { key: 'legge', book: 'yijing' }, { key: 'x', units: [], book: 'yijing' }];
+  const results = [[0, 0.9], [1, 0.5], [2, 0.4]];
+  assert.deepEqual(unitRanking(results, docs), [1]);
+  assert.deepEqual(unitRanking(results, docs, { tagged: true }), ['meditations:1']);
+});
+
+test('offTopicPass: a surface passes when every answerable question shows and only known unrelated ones show', () => {
+  const known = ['recipe for banana bread without eggs'];
+  assert.equal(offTopicPass([], 48, 48), true);
+  assert.equal(offTopicPass(['recipe for banana bread without eggs'], 48, 48, known), true);
+  assert.equal(offTopicPass(['recipe for banana bread without eggs'], 48, 48), false, 'no known list: any shown question fails');
+  assert.equal(offTopicPass(['why is my wifi slow at night'], 48, 48, known), false, 'a question not on the list fails');
+  assert.equal(offTopicPass([], 47, 48, known), false, 'an answerable question with no results fails');
 });

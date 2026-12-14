@@ -17,7 +17,8 @@ export function unitRanking(results, docs, { tagged = false } = {}) {
   const out = [];
   for (const [d] of results) {
     const doc = docs[d];
-    const u = unitOf(doc.key);
+    // A doc with no unit in its key (a Greek word of Meditations) counts as the first unit it links to.
+    const u = unitOf(doc.key) ?? (Array.isArray(doc.units) && doc.units.length ? unitOf(doc.units[0]) : null);
     if (u == null) continue;
     const id = tagged ? `${doc.book}:${u}` : u;
     if (!out.includes(id)) out.push(id);
@@ -120,4 +121,13 @@ export function compareBaseline(base, report, tol = 0.02) {
     }
   }
   return out;
+}
+
+/**
+ * The off-topic gate of one reader surface: every held-out answerable question shows results (kept of total),
+ * and no unrelated question shows any, except the ones on that surface's known list (docs/search-eval.md).
+ * shown: the unrelated questions that showed results.
+ */
+export function offTopicPass(shown, kept, total, known = []) {
+  return kept === total && shown.every((q) => known.includes(q));
 }

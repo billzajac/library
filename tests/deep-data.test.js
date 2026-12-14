@@ -98,3 +98,27 @@ test('hubs: each book uses its own (chapter numbers collide); All uses none when
   await fillDeeps(later, { parts: [a.part, b.part], index, books }, { fetchFn: async () => { throw new Error('not needed'); } });
   assert.deepEqual(titles(await searchAllDeep(model, q, index, books, later)), ['tao 1', 'tao 2', 'yijing 2', 'yijing 1'], 'a book added later counts');
 });
+
+test('chapter search in All keeps parallel docs: the book\'s hub counts them', async () => {
+  const p = book('meditations', [0, 1.4]);
+  p.part.ix.docs[0].type = 'parallel';
+  p.part.idx = loadIndex(p.part.ix, p.part.vecs);
+  const m = mergeBooks([a.part, p.part]);
+  const c = { encode: async () => unit(0), direction: unit(0), deeps: {}, merged: mergeDeep(m.index, m.books, { tao: a.deep, meditations: p.deep }) };
+  const all = await searchAllDeep(model, q, m.index, m.books, c);
+  assert.equal(all.mode, 'deep');
+  assert.equal(m.index.docs[all.rows[0][0]].title, 'meditations 1');
+});
+
+test('a book that books.json lists with hub: false ranks with a zero hub; the other books keep theirs', async () => {
+  const yHub = { ...b.deep, hub: [0, 0.9, 0] }, tHub = { ...a.deep, hub: [0, 0.9, 0] };
+  const off = mergeBooks([a.part, { ...b.part, book: { ...b.part.book, hub: false } }]);
+  assert.equal(off.books.yijing.hub, false);
+  const m = mergeDeep(off.index, off.books, { tao: tHub, yijing: yHub });
+  assert.deepEqual(m.hubs, { tao: tHub.hub, yijing: [0, 0, 0] });
+  const c = { encode: async () => unit(0), direction: unit(0), deeps: {}, merged: m };
+  const titles = (r) => r.rows.map(([d]) => off.index.docs[d].title);
+  assert.deepEqual(titles(await searchAllDeep(model, q, off.index, off.books, c)), ['yijing 1', 'tao 2', 'yijing 2', 'tao 1'],
+    'tao 1 falls by its hub; yijing 1 keeps its score');
+  assert.equal(mergeBooks([a.part]).books.tao.hub, undefined, 'no flag: the book\'s own hub');
+});
