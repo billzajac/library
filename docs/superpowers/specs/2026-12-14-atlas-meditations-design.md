@@ -48,7 +48,8 @@ Chosen: 2 (my call, under Billy's 2026-12-10 rule to go with recommendations).
 
 - **Text toggle.** The toggle gains Meditations: Tao, Yi, Meditations, All (`data-text="med"`). `data-texts`
   marks each Meditations block. All shows every book's blocks, as "both" does now; `?text=both` stays an alias,
-  so shared links still work. A test covers all four states: headings, the section list, and no empty sections.
+  so shared links still work. With Meditations chosen, a section that has no Meditations part (the
+  characters, readers, echoes, art) hides, and the section list hides its entry. A test covers all four states: headings, the section list, and no empty sections.
 - **The section** (`#rome`, eyebrow "Where and when · Rome"). Title: "Two empires, one century".
   - The map, with the views of `map.json` (empire, danube, wide) as three tabs. The places of `places.json`
     show as dots with a key, as on the Tao map. A place with `approx` shows its `basis` ("a point we chose"). A
