@@ -1,4 +1,5 @@
 [
   { "id": "tao", "title": "Tao Te Jing", "origin": "https://tao.windupworkshop.com" },
-  { "id": "yijing", "title": "Yi Jing", "origin": "https://yijing.windupworkshop.com" }
+  { "id": "yijing", "title": "Yi Jing", "origin": "https://yijing.windupworkshop.com" },
+  { "id": "meditations", "title": "Meditations", "origin": "https://meditations.windupworkshop.com" }
 ]
