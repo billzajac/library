@@ -142,8 +142,8 @@ test('eventsByPlace lists an event with two places under both, and leaves out pl
   const none = Object.values(med.events).filter((e) => !e.places.length);
   assert.ok(none.length > 0);
   for (const e of none) for (const list of by.values()) assert.ok(!list.includes(e.id));
-  // Every place on the map has something to show: an event or a manuscript line.
-  for (const p of med.places) assert.ok(by.get(p.id)?.length || p.line, `${p.id} has an event or a line`);
+  // Every place on the map has something to show: an event, a manuscript line, or it is a reference place.
+  for (const p of med.places) assert.ok(by.get(p.id)?.length || p.line || p.ref, `${p.id} has an event, a line, or is a reference`);
 });
 
 test('the key of a view lists only the places inside view.window', () => {

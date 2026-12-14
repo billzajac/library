@@ -56,7 +56,7 @@ test('sources join src and dateSrc once', () => {
 });
 
 test('only named places are kept', () => {
-  assert.deepEqual(med.places.map((p) => p.id).sort(), ['carnuntum', 'granua', 'rome']);
+  assert.deepEqual(med.places.map((p) => p.id).sort(), ['carnuntum', 'ctesiphon', 'granua', 'luoyang', 'rome']); // athens: named by nothing
   const granua = med.places.find((p) => p.id === 'granua');
   assert.deepEqual(granua.line.readings, ['closes book 1', 'heads book 2']);
   assert.equal(granua.line.ref, '2.1');
@@ -68,7 +68,17 @@ test('made drops the app-local sentence', () => {
   assert.ok(!/this page/.test(med.made.body));
   assert.ok(med.made.body.includes('Haines leaves the question open.'));
   assert.ok(!/\n\n\n/.test(med.made.body));
-  assert.deepEqual(med.made.lines, ['Among the Quadi, on the Granua: closes book 1 or heads book 2']);
+  assert.deepEqual(med.made.lines, ['Among the Quadi, on the Granua: closes book 1, or heads book 2']);
+});
+
+test('Luoyang and Ctesiphon are reference places; a named place is not', () => {
+  const by = (id) => med.places.find((p) => p.id === id);
+  assert.equal(by('luoyang').ref, true);
+  assert.equal(by('ctesiphon').ref, true);
+  assert.equal(by('ctesiphon').pleiades, 893976);
+  assert.equal(by('luoyang').pleiades, undefined);
+  assert.equal(by('rome').ref, undefined);
+  assert.equal(by('granua').ref, undefined);
 });
 
 test('made is the About card survival', () => {
@@ -111,6 +121,16 @@ test('a missing field fails with its name', async () => {
   await assert.rejects(medAtlas(noLand), /map\.json view wide: land/);
   const unknown = copyWith(({ world }) => { world.events[0].place = ['rome', 'nowhere']; });
   await assert.rejects(medAtlas(unknown), /event war: place "nowhere" is not in places\.json/);
+  const noName = copyWith(({ world }) => { delete world.lines[0].name; });
+  await assert.rejects(medAtlas(noName), /world\.json line granua: name/);
+  const noReadings = copyWith(({ world }) => { world.lines[0].readings = []; });
+  await assert.rejects(medAtlas(noReadings), /world\.json line granua: readings/);
+  const noRef = copyWith(({ world }) => { delete world.lines[0].ref; });
+  await assert.rejects(medAtlas(noRef), /world\.json line granua: ref/);
+  const dup = copyWith(({ world }) => { world.events[1].id = world.events[0].id; });
+  await assert.rejects(medAtlas(dup), /world\.json: event id "war" is used twice/);
+  const noRefPlace = copyWith(({ places }) => { places.places = places.places.filter((p) => p.id !== 'luoyang'); });
+  await assert.rejects(medAtlas(noRefPlace), /places\.json: reference place "luoyang" is missing/);
   const noCard = copyWith(({ pages }) => { pages.about.cards = []; });
   await assert.rejects(medAtlas(noCard), /pages\.json about card survival/);
   const noTitle = copyWith(({ world }) => { delete world.phases[0].title; });
@@ -127,4 +147,20 @@ test('the fixture dateLabel gives the same labels as the app\'s', async (t) => {
   const world = JSON.parse(readFileSync(join(FIXTURE, 'app/data/world.json'), 'utf8'));
   const cases = [...world.events, { from: 167, to: 168, approx: 'both' }, { from: 175, to: 180, approx: 'to' }, { from: 150, approx: 'from' }, { from: 1, to: 2, dateLabel: '1 May' }];
   for (const e of cases) assert.equal(b.dateLabel(e), a.dateLabel(e));
+});
+
+test('a single src object works like a list; phases sort by from; region is not required', async () => {
+  const dir = copyWith(({ world }) => {
+    world.events[0].src = { id: 'ha:marcus.1.5', quote: 'x' };
+    world.phases.reverse();
+    delete world.events[0].region;
+  });
+  const m = await medAtlas(dir);
+  assert.deepEqual(m.events.war.sources.map((x) => x.id), ['ha:marcus.1.5']);
+  assert.deepEqual(m.phases.map((p) => p.id), ['first', 'after']);
+});
+
+test('an event the sources disagree on keeps its disputed flag', async () => {
+  const dir = copyWith(({ world }) => { world.events[0].placeDisputed = true; });
+  assert.equal((await medAtlas(dir)).events.war.disputed, true);
 });
