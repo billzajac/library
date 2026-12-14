@@ -33,6 +33,7 @@ header, section { display: grid; gap: 1.1rem; }
 a.book:hover { background: var(--paper-2); }
 .book > :not(.glyph) { grid-column: 2; }
 .book .glyph { grid-row: 1 / span 4; font: 600 2.2rem/1.1 var(--han); color: var(--seal); text-align: center; }
+.book .glyph[lang="grc"] { font-family: var(--serif); }
 .book .state { font: 500 .7rem/1.2 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--jade); }
 .book .state.soon { color: var(--ink-3); }
 .book p { color: var(--ink-2); font-size: 1rem; }
