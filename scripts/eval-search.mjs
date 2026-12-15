@@ -3,7 +3,7 @@
 // Runs: each book with its own search code (what its page shows), the same without the meaning model
 // (words only: what the vectors add), the Library page ("All") over all the books with the Library's code, and each
 // book's pill on the Library page.
-//   node scripts/eval-search.mjs [--yijing repo] [--tao repo] [--meditations repo] [--verbose] [--json] [--static] [--probes-fresh-3] [--check | --update]
+//   node scripts/eval-search.mjs [--yijing repo] [--tao repo] [--meditations repo] [--diamond repo] [--verbose] [--json] [--static] [--probes-fresh-3] [--check | --update]
 // Chapter search: a book run calls the book's own searchDeep() with its chapter vectors and model (as a reader
 // sees it after tapping Download); a Library run calls searchAllDeep(). --static: word and static-meaning search
 // only (as a reader sees it before the download). The report also prints the four orders without the download,
@@ -29,10 +29,19 @@ const TOLERANCE = 0.02;
 // (2026-12-14). On the Meditations pill no cut-off parts this one (best 0.619) from "recipe for banana bread
 // without eggs" (0.618).
 const KNOWN = {
+  // These questions apply to other books. The sutra does not teach divination
+  // or setting personal limits. Keep checking them in the combined search.
+  'library pill diamond': { empty: [
+    'What does the broken line represent in a hexagram?',
+    'How do the two trigrams relate to each other?',
+    'How do you set a fair limit when someone asks too much?',
+  ] },
   'library pill meditations': { empty: ['How do you set a fair limit when someone asks too much?'] },
 };
 // Each book: its repo, its unit count, and the modules of its own search page (loadIndex, searchResults).
 const BOOKS = {
+  // The Diamond Sutra publishes both indexes for the Library. It has no separate search surface to score.
+  diamond: { repo: '../diamond-sutra', units: 32, code: [], libraryOnly: true },
   yijing: { repo: '../book-of-changes', units: 64, code: ['app/js/core/search.js', 'app/js/core/search-view.js'] },
   tao: { repo: '../tao-of-power', units: 81, code: ['app/js/search-core.js'], optional: ['app/js/search-deep.js'] },
   // The Meditations page has no chapter search (its app/js/views/search-data.js): its own runs use word search.
@@ -71,6 +80,10 @@ for (const book of list) {
   const ix = json(`${dir}/index.json`), vecs = buf(`${dir}/vecs.bin`), lib = json(`${dir}/library.json`);
   const bad = checkBook(ix, lib, model.dim);
   if (bad) fail(`${book.title}: the search data in ${dir} does not fit (${bad}).`);
+  if (cfg.libraryOnly) {
+    parts.push({ book, ix, vecs, lib, cfg, dir });
+    continue;
+  }
   // The book's own code: its loadIndex and searchResults (the last module that has each wins).
   // Optional modules (chapter search) join when the book has them: an older export without them still runs --static.
   const code = [...cfg.code, ...(cfg.optional || []).filter((x) => existsSync(`${repo}/${x}`))];
@@ -120,8 +133,10 @@ const pillSearch = (id) => async (q) => (libCtx ? searchAllDeep(model, q, merged
 for (const p of parts) {
   const { book, own, ownIdx } = p;
   const cases = golden[book.id];
-  runs.push({ run: book.id, cases, search: bookSearch(p), docs: ownIdx.docs });
-  runs.push({ run: `${book.id}:words`, cases, search: async (q) => ({ mode: 'static', rows: own.searchResults(null, q, ownIdx) }), docs: ownIdx.docs, extra: true });
+  if (!p.cfg.libraryOnly) {
+    runs.push({ run: book.id, cases, search: bookSearch(p), docs: ownIdx.docs });
+    runs.push({ run: `${book.id}:words`, cases, search: async (q) => ({ mode: 'static', rows: own.searchResults(null, q, ownIdx) }), docs: ownIdx.docs, extra: true });
+  }
   runs.push({ run: `library/${book.id}`, cases, search: allSearch, docs: merged.index.docs, book: book.id });
   // The book's pill on the Library page (chapter search with the Library's model, or word search).
   runs.push({ run: `pill/${book.id}`, cases, search: pillSearch(book.id), docs: merged.index.docs, book: book.id });
@@ -186,6 +201,7 @@ if (!STATIC && (!flag('--json') || flag('--check'))) {
   // The four orders as a reader sees them before the download (word and static-meaning search).
   print('Required chapter order without the download (reported, not gated):');
   for (const p of parts) {
+    if (p.cfg.libraryOnly) continue;
     for (const c of golden[p.book.id].filter((x) => x.aheadOf !== undefined)) {
       for (const [run, rows, docs, book] of [[p.book.id, p.own.searchResults(p.ownModel, c.q, p.ownIdx), p.ownIdx.docs], [`library/${p.book.id}`, searchAll(model, c.q, merged.index, bookIds), merged.index.docs, p.book.id]]) {
         const o = scoreCase(c, unitRanking(rows, docs, { tagged: Boolean(book) }), rows.length, book).order;
@@ -228,7 +244,7 @@ if (!STATIC && (!flag('--json') || flag('--check'))) {
     const misses = [];
     for (const [q, id, want] of cases) {
       const p = parts.find((x) => x.book.id === id);
-      if (!p) continue;
+      if (!p || p.cfg.libraryOnly) continue;
       const c = { q, kind: 'concept', expect: want };
       const place = {};
       byBook[id] ??= { n: 0, book: 0, library: 0 };
@@ -262,7 +278,7 @@ if (!STATIC && (!flag('--json') || flag('--check'))) {
   const answerable = ['ordinary', 'overlap', 'final'].flatMap((k) => held[k].answer);
   // A page with word search only (wordsOnly) is not a surface of the filter: word search shows something for
   // nearly every question on every book's page before the download.
-  const surfaces = [...parts.filter((p) => !p.cfg.wordsOnly).map((p) => [p.book.id, bookSearch(p)]), ['library', allSearch],
+  const surfaces = [...parts.filter((p) => !p.cfg.wordsOnly && !p.cfg.libraryOnly).map((p) => [p.book.id, bookSearch(p)]), ['library', allSearch],
     ...bookIds.map((id) => [`library pill ${id}`, (q) => (libCtx ? searchAllDeep(model, q, merged.index, merged.books, libCtx, { book: id }) : null)])];
   print(`Off-topic controls: ${unrelated.length} unrelated questions (the password reset and ${unrelated.length - 1} more) and ${answerable.length} held-out answerable ones:`);
   for (const [name, search] of surfaces) {

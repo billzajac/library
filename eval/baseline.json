@@ -422,5 +422,73 @@
       "n": 2,
       "empty": 1
     }
+  },
+  "library/diamond": {
+    "all": {
+      "n": 5,
+      "hit1": 0.6,
+      "hit3": 0.8,
+      "hit10": 1,
+      "recall10": 0.9,
+      "mrr": 0.7333333333333333
+    },
+    "zh": {
+      "n": 2,
+      "hit1": 1,
+      "hit3": 1,
+      "hit10": 1,
+      "recall10": 1,
+      "mrr": 1
+    },
+    "literal": {
+      "n": 2,
+      "hit1": 0.5,
+      "hit3": 0.5,
+      "hit10": 1,
+      "recall10": 1,
+      "mrr": 0.5833333333333334
+    },
+    "concept": {
+      "n": 1,
+      "hit1": 0,
+      "hit3": 1,
+      "hit10": 1,
+      "recall10": 0.5,
+      "mrr": 0.5
+    }
+  },
+  "pill/diamond": {
+    "all": {
+      "n": 5,
+      "hit1": 0.6,
+      "hit3": 0.8,
+      "hit10": 0.8,
+      "recall10": 0.7,
+      "mrr": 0.7
+    },
+    "zh": {
+      "n": 2,
+      "hit1": 1,
+      "hit3": 1,
+      "hit10": 1,
+      "recall10": 1,
+      "mrr": 1
+    },
+    "literal": {
+      "n": 2,
+      "hit1": 0.5,
+      "hit3": 0.5,
+      "hit10": 0.5,
+      "recall10": 0.5,
+      "mrr": 0.5
+    },
+    "concept": {
+      "n": 1,
+      "hit1": 0,
+      "hit3": 1,
+      "hit10": 1,
+      "recall10": 0.5,
+      "mrr": 0.5
+    }
   }
 }

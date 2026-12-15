@@ -1,0 +1,7 @@
+[
+  {"q": "如是我聞", "kind": "zh", "expect": [1]},
+  {"q": "應無所住而生其心", "kind": "zh", "expect": [10]},
+  {"q": "a raft", "kind": "literal", "expect": [6]},
+  {"q": "How can I give without clinging to the gift?", "kind": "concept", "expect": [4, 14]},
+  {"q": "dream bubble lightning", "kind": "literal", "expect": [32]}
+]

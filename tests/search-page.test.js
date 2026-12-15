@@ -47,3 +47,13 @@ test('drawerContent: an href with a leading slash gives one slash after the orig
   assert.equal(drawerContent({ ...doc, href: '/x' }, book, null).href, 'https://tao.windupworkshop.com/x');
   assert.equal(drawerContent({ ...doc, href: '#/p/8' }, book, null).href, 'https://tao.windupworkshop.com/#/p/8');
 });
+
+test('The Diamond Sutra is on the shelf and search opens a section', () => {
+  const sutra = books.find(b => b.id === 'diamond');
+  assert.equal(sutra?.title, 'The Diamond Sutra');
+  const home = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  assert.ok(home.includes(`class="book" href="${sutra.origin}"`));
+  assert.ok(!home.includes('<li>The Diamond Sutra</li>'));
+  const result = drawerContent({ ...doc, href: '#/p/32' }, sutra, null);
+  assert.equal(result.href, 'https://diamond.windupworkshop.com/#/p/32');
+});

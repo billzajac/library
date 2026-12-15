@@ -1,15 +1,15 @@
 // The characters the Library can show, for the font subsets (scripts/fonts.py) and tests/fonts.test.js.
 // Two parts:
 //  - own: every text file of site/ (pages, scripts, styles, atlas data), read live;
-//  - corpus: the strings of the three apps' search files (index, library, excerpts), which the search page loads
+//  - corpus: the strings of the four apps' search files (index, library, excerpts), which the search page loads
 //    from their origins. They live in the sibling repos, so a snapshot is committed: sources/fonts/corpus-chars.txt.
-//    Refresh it with: node scripts/font-chars.mjs --corpus   (siblings: ../tao-of-power, ../book-of-changes, ../marcus)
+//    Refresh it with: node scripts/font-chars.mjs --corpus   (siblings: ../tao-of-power, ../book-of-changes, ../marcus, ../diamond-sutra)
 import { readFileSync, readdirSync, existsSync, writeFileSync, mkdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const root = new URL('../', import.meta.url);
 export const CORPUS = new URL('sources/fonts/corpus-chars.txt', root);
-export const SIBLINGS = ['tao-of-power', 'book-of-changes', 'marcus'];
+export const SIBLINGS = ['tao-of-power', 'book-of-changes', 'marcus', 'diamond-sutra'];
 const HAN = /\p{Script=Han}/u;
 // Folders of site/ whose files the page never draws as text (images, the stroke data for SVG, the model, our fonts).
 const SKIP = new Set(['art', 'forms', 'strokes', 'model', 'icons', 'fonts']);
