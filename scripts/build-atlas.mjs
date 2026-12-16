@@ -43,7 +43,7 @@ function constFrom(src, name) {
   return new Function(`return (${lit});`)();
 }
 
-// ---- Tao Te Jing -------------------------------------------------------------------------------------------------
+// ---- Daodejing -------------------------------------------------------------------------------------------------
 const aboutSrc = readFileSync(join(TAO, 'app/js/views/about.js'), 'utf8');
 const PLACES = constFrom(aboutSrc, 'PLACES');
 const RIVER_LABELS = constFrom(aboutSrc, 'RIVER_LABELS');
@@ -158,7 +158,7 @@ const people = story.PEOPLE.map((p) => ({
   source: p.photo?.source || null,
 }));
 
-// ---- Echoes: works of our time that answer a passage of the Tao Te Jing ------------------------------------------
+// ---- Echoes: works of our time that answer a passage of the Daodejing ------------------------------------------
 const works = new Map();
 for (const [n, list] of Object.entries(culture.passages)) {
   for (const w of list) {
@@ -234,7 +234,7 @@ qf.what += '. Tradition says he read the Changes until its leather cords broke t
 
 // Words that point at "this site" in an app point elsewhere on the Atlas: name the app instead.
 const HERE = {
-  tao: [[/on this site/g, 'in the Tao Te Jing app'], [/in this app/g, 'in the Tao Te Jing app']],
+  tao: [[/on this site/g, 'in the Daodejing app'], [/in this app/g, 'in the Daodejing app']],
   yi: [[/that you read on this site/g, 'that the Yi Jing app translates'], [/You can see it on the Browse page\./g, 'The Yi Jing app’s Browse page shows it.'],
     [/Try it under Binary and logic\./g, 'The Yi Jing app’s About page lets you try it.'], [/The notes on this site quote/g, 'The Yi Jing app’s notes quote'],
     [/Follow the circle on the Browse page/g, 'Follow the circle on the Yi Jing app’s Browse page'], [/The painting on the Cast page shows him\./g, 'A painting of him is in the gallery below.'], [/the one this site quotes/g, 'the one the Yi Jing app quotes']],

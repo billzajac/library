@@ -25,10 +25,10 @@ test('drawerContent before the excerpt arrives', () => {
   assert.equal(c.text, 'Water benefits.');
   assert.equal(c.loading, true);
   assert.equal(c.href, 'https://tao.windupworkshop.com/#/p/8');
-  assert.equal(c.linkText, 'Read it in Tao Te Jing →');
+  assert.equal(c.linkText, 'Read it in Daodejing →');
   assert.equal(c.title, 'Passage 8');
   assert.equal(c.context, 'Chapter 8');
-  assert.equal(c.kind, 'Tao Te Jing · Passage');
+  assert.equal(c.kind, 'Daodejing · Passage');
 });
 
 test('drawerContent when the excerpt will not come', () => {

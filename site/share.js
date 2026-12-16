@@ -7,7 +7,7 @@ showBuild(); // the commit in the footer
 const a = (href, text) => Object.assign(document.createElement('a'), { href, textContent: text });
 const after = () => {
   const p = document.createElement('p');
-  p.append('The icon opens the Library. Each book has its own icon too: add ', a('https://tao.windupworkshop.com', 'the Tao Te Jing'),
+  p.append('The icon opens the Library. Each book has its own icon too: add ', a('https://tao.windupworkshop.com', 'the Daodejing'),
     ' and ', a('https://yijing.windupworkshop.com', 'the Yi Jing'), ' the same way.');
   return p;
 };

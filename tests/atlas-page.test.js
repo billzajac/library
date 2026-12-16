@@ -296,7 +296,7 @@ test('the toggle button has no Greek letter that reads as a Latin M', () => {
 
 test('"Layers, not one author" names the two Chinese books, not "neither book"', () => {
   const intro = html.match(/<div class="made-intro"[\s\S]*?<\/div>/)[0];
-  assert.match(intro, /neither the Tao Te Jing nor the Yi Jing/);
+  assert.match(intro, /neither the Daodejing nor the Yi Jing/);
   assert.doesNotMatch(intro, /neither book/);
 });
 

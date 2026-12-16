@@ -30,7 +30,7 @@ function makeBook(id, title, rows) {
   };
   return { book: { id, title, origin: `https://${id}.example` }, ix, vecs: vecs.buffer, lib };
 }
-const tao = () => makeBook('tao', 'Tao Te Ching', [
+const tao = () => makeBook('tao', 'Daodejing', [
   ['passage', 'The best is like water', 'The best is like water. Water benefits all things and does not compete.'],
   ['note', 'On the mountain', 'A hill rises above the plain and the clouds gather there.'],
   ['passage', 'Thirty spokes', 'Thirty spokes share one hub; the empty centre makes the wheel useful. 井'],
@@ -53,7 +53,7 @@ test('mergeBooks: one index over both books, each doc with its book, href, conte
   const t = docs.find((d) => d.book === 'tao');
   const y = docs.find((d) => d.book === 'yijing');
   assert.ok(t && y, 'water finds both books');
-  assert.equal(t.href, '#/p/1'); assert.equal(t.context, 'Tao Te Ching 1'); assert.equal(t.label, 'Passage'); assert.equal(t.n, 0);
+  assert.equal(t.href, '#/p/1'); assert.equal(t.context, 'Daodejing 1'); assert.equal(t.label, 'Passage'); assert.equal(t.n, 0);
   assert.equal(y.href, '#/p/1'); assert.equal(y.label, 'Passage'); assert.equal(y.n, 0);
 });
 
@@ -101,7 +101,7 @@ function fakeFetch(books, { fail = null, lib = {}, excerpts = {} } = {}) {
     return { ok: false, status: 404 };
   };
 }
-const LIST = [{ id: 'tao', title: 'Tao Te Ching', origin: 'https://tao.example' }, { id: 'yijing', title: 'Yi Jing', origin: 'https://yijing.example' }];
+const LIST = [{ id: 'tao', title: 'Daodejing', origin: 'https://tao.example' }, { id: 'yijing', title: 'Yi Jing', origin: 'https://yijing.example' }];
 
 test('loadBooks merges every book that loads', async () => {
   const { index, books, missing } = await loadBooks(LIST, { fetchFn: fakeFetch([tao(), yi()]) });
@@ -203,7 +203,7 @@ test('loadModel rejects after its timeout when the model never answers', async (
 test('loadBooks with have: loads only the books not in it, and merges all in list order', async () => {
   const books = [tao(), yi()];
   const first = await loadBooks(LIST, { fetchFn: fakeFetch(books, { fail: 'tao' }) });
-  assert.deepEqual(first.missing, ['Tao Te Ching']);
+  assert.deepEqual(first.missing, ['Daodejing']);
   assert.equal(first.parts.length, 1);
   const urls = [];
   const f = fakeFetch(books);

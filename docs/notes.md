@@ -7,7 +7,7 @@ This folder is not deployed. Only `site/` goes to library.windupworkshop.com.
 
 | App | Repo | Live |
 |---|---|---|
-| Tao Te Ching · Tao of Power | `~/code/tao-of-power` (public, MIT) | tao.windupworkshop.com |
+| Daodejing · Tao of Power | `~/code/tao-of-power` (public, MIT) | tao.windupworkshop.com |
 | Book of Changes | `~/code/book-of-changes` (public, MIT) | yijing.windupworkshop.com |
 | Library (this hub) | `~/code/library` (public, MIT, `billzajac/library` on GitHub) | library.windupworkshop.com |
 

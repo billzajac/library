@@ -28,7 +28,7 @@ function dress(el, attrs, kids) {
 const fill = (el, ...kids) => { el.replaceChildren(); dress(el, {}, kids); return el; };
 const ext = (href, text, attrs = {}) => h('a', { href, text, rel: 'noopener noreferrer', ...attrs });
 const zh = (t) => h('span', { lang: 'zh-Hant', text: t });
-const TEXT_NAME = { tao: 'Tao Te Jing', yi: 'Yi Jing' };
+const TEXT_NAME = { tao: 'Daodejing', yi: 'Yi Jing' };
 const taoPassage = (n) => `https://tao.windupworkshop.com/#/p/${n}`;
 const wiki = (slug) => `https://en.wikipedia.org/wiki/${slug}`;
 
@@ -117,7 +117,7 @@ function ribbonView(d, look) {
     d.eras.map((e, i) => s('g', { class: 'rb-era', 'data-i': i, role: 'button', tabindex: 0, 'aria-label': `${e.name}, ${e.dates}` },
       s('rect', { class: 'band', x: box[i].x, y: 20, width: box[i].w, height: 34, rx: 3 }),
       s('text', { x: box[i].x + box[i].w / 2, y: 41, 'text-anchor': 'middle' }, box[i].w < 60 ? (SHORT[e.name] || e.name) : e.name))),
-    // A red mark above an age with Tao Te Jing history; a blue mark below for each Yi Jing event, at its year.
+    // A red mark above an age with Daodejing history; a blue mark below for each Yi Jing event, at its year.
     d.eras.map((e, i) => (e.tao.length ? s('g', { 'data-texts': 'tao' }, s('circle', { class: 'rb-tick tao', cx: box[i].x + box[i].w / 2, cy: 10, r: 5 })) : null)),
     d.yiEvents.map((ev) => { const i = d.eras.findIndex((e) => e.name === ev.era); return i < 0 ? null : s('g', { 'data-texts': 'yi' }, s('circle', { class: 'rb-tick yi', cx: yearX(i, ev.year), cy: 64, r: 4 })); }),
     [[0, '1600 BCE'], [d.eras.length - 1, 'today']].map(([i, t]) => s('text', { class: 'rb-axis', x: i ? W - 2 : 2, y: 84, 'text-anchor': i ? 'end' : 'start' }, t)));
@@ -148,9 +148,9 @@ function ribbonView(d, look) {
         h('span', { text: `≈ ${e.area} million km² at its peak (rough estimates; others differ)` })) : null,
       art.length ? h('div', { class: 'thumbs', 'data-texts': 'tao' }, art.map((a) => thumb(a, () => look.open(a, art)))) : null,
       h('div', { class: 'era-cols' },
-        h('div', { class: 'era-col tao', 'data-texts': 'tao' }, h('h4', { text: 'The Tao Te Jing in this age' }),
+        h('div', { class: 'era-col tao', 'data-texts': 'tao' }, h('h4', { text: 'The Daodejing in this age' }),
           e.tao.length ? e.tao.map((t) => h('div', { class: 'era-item' }, h('b', { text: t.label }), h('p', { text: t.text })))
-            : h('p', { class: 'era-empty', text: cur === 0 ? 'The Tao Te Jing had not yet been written.' : 'The Atlas has no entry for this book in this period.' })),
+            : h('p', { class: 'era-empty', text: cur === 0 ? 'The Daodejing had not yet been written.' : 'The Atlas has no entry for this book in this period.' })),
         h('div', { class: 'era-col yi', 'data-texts': 'yi' }, h('h4', { text: 'The Yi Jing in this age' }),
           events.length ? events.map((ev) => {
             const ph = ev.photo && d.art.find((a) => a.id === ev.photo);
@@ -279,7 +279,7 @@ function charsView(d) {
         c.gap ? [h('h4', { text: 'What English changes' }), h('p', { text: c.gap })] : null,
         h('p', { class: 'small' }, c.text === 'yi'
           ? ext('https://yijing.windupworkshop.com/#/about?s=story', 'More in the Yi Jing app')
-          : ext('https://tao.windupworkshop.com/#/about?s=name', 'More in the Tao Te Jing app'))));
+          : ext('https://tao.windupworkshop.com/#/about?s=name', 'More in the Daodejing app'))));
     showStage(c, 'brush');
   };
   for (const c of d.chars) {
@@ -293,7 +293,7 @@ function charsView(d) {
 }
 
 // ---- Readers -------------------------------------------------------------------------------------------------------
-// Readers of the Tao Te Jing, in the words of the app's About page (timeline and "Who wrote it?"). Le Guin's line
+// Readers of the Daodejing, in the words of the app's About page (timeline and "Who wrote it?"). Le Guin's line
 // comes from the app's echoes (data/culture.json, "She Unnames Them"). Keep these in step with those sources.
 const TAO_READERS = [
   { zh: '老', name: 'Laozi', dates: 'legend', wiki: 'Laozi', story: '“The Old Master.” Sima Qian says he was Li Er, who kept the archives at the Zhou court and wrote the book at the pass. Nobody knows.' },
@@ -302,7 +302,7 @@ const TAO_READERS = [
   { zh: '竇', name: 'Empress Dowager Dou', dates: 'early Han', wiki: 'Empress_Dou_(Wen)', story: 'Sima Qian says she made the emperor, the crown prince, and her own clan read the Yellow Emperor and the Laozi. Early Han rule under “Huang-Lao” thought: light taxes, few laws.' },
   { zh: '河', name: 'Heshang Gong', dates: 'Han, by tradition', wiki: 'Heshang_Gong', story: 'A commentary credited to a legendary “Old Man by the River” reads the text on two levels: how to govern a state, and how to nourish the body for a long life.' },
   { zh: '師', name: 'The Celestial Masters', dates: '2nd c. CE', wiki: 'Way_of_the_Celestial_Masters', story: 'The first organized Daoist religion. They recited the text as scripture, after Laozi had become a god.' },
-  { zh: '弼', name: 'Wang Bi', dates: '226–249', wiki: 'Wang_Bi', texts: 'tao yi', story: 'He died at 23. His commentary made the Tao Te Jing a work of philosophy about being and non-being; his reading of the Yi Jing set aside the number codes and read each hexagram as a situation.' },
+  { zh: '弼', name: 'Wang Bi', dates: '226–249', wiki: 'Wang_Bi', texts: 'tao yi', story: 'He died at 23. His commentary made the Daodejing a work of philosophy about being and non-being; his reading of the Yi Jing set aside the number codes and read each hexagram as a situation.' },
   { zh: '玄', name: 'Emperor Xuanzong', dates: 'Tang', wiki: 'Emperor_Xuanzong_of_Tang', story: 'The ruling Li family claimed Laozi as its ancestor. Xuanzong wrote his own commentary and ordered every household to keep a copy.' },
   { zh: '明', name: 'Zhu Yuanzhang', dates: 'Ming founder', wiki: 'Hongwu_Emperor', story: 'He rose from poverty to rule all China, and wrote a commentary on the Laozi.' },
   { zh: '儒', name: 'Stanislas Julien', dates: '1842', wiki: 'Stanislas_Julien', story: 'He published a full French translation in 1842.' },
@@ -317,7 +317,7 @@ function readersView(d) {
   const yi = d.people.filter((p) => p.id !== 'wangbi').map((p) => ({ ...p, texts: p.id === 'legge' || p.id === 'confucius' ? 'tao yi' : 'yi', wiki: YI_WIKI[p.id] }));
   // Legge translated both books; Confucius met Laozi in the story. One card each.
   const legge = yi.find((p) => p.id === 'legge');
-  if (legge) legge.story += ' He published his English Tao Te Jing in 1891; the Tao app shows it for comparison.';
+  if (legge) legge.story += ' He published his English Daodejing in 1891; the Tao app shows it for comparison.';
   const conf = yi.find((p) => p.id === 'confucius');
   if (conf) conf.story += ' Sima Qian tells a story in which Confucius visits Laozi to ask about ritual. Afterward, Confucius compares Laozi to a dragon.';
   const all = [...TAO_READERS.map((r) => ({ ...r, texts: r.texts || 'tao' })), ...yi];
@@ -397,7 +397,7 @@ function lookView() {
         h('p', { text: [a.artist, a.date].filter(Boolean).join(', ') }),
         a.collection ? h('p', { class: 'muted', text: a.collection }) : null,
         a.why ? h('p', { text: a.why }) : null,
-        a.passages?.length ? h('p', { class: 'small' }, 'In the Tao Te Jing app with ', a.passages.slice(0, 6).flatMap((n, j) => [j ? ', ' : '', ext(taoPassage(n), `passage ${n}`)]), '.') : null,
+        a.passages?.length ? h('p', { class: 'small' }, 'In the Daodejing app with ', a.passages.slice(0, 6).flatMap((n, j) => [j ? ', ' : '', ext(taoPassage(n), `passage ${n}`)]), '.') : null,
         h('p', { class: 'small muted' }, `${a.license}. `, ext(a.source, SOURCE[host(a.source)] || `Source: ${host(a.source)}`)),
         list.length > 1 ? h('div', { class: 'look-nav' },
           h('button', { type: 'button', class: 'btn quiet', 'data-dir': 'prev', onclick: () => step(-1) }, '‹ Previous'),
