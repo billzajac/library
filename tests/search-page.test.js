@@ -24,7 +24,7 @@ test('drawerContent before the excerpt arrives', () => {
   const c = drawerContent(doc, book, null);
   assert.equal(c.text, 'Water benefits.');
   assert.equal(c.loading, true);
-  assert.equal(c.href, 'https://tao.windupworkshop.com/#/p/8');
+  assert.equal(c.href, 'https://dao.windupworkshop.com/#/p/8');
   assert.equal(c.linkText, 'Read it in Daodejing →');
   assert.equal(c.title, 'Passage 8');
   assert.equal(c.context, 'Chapter 8');
@@ -44,8 +44,8 @@ test('drawerContent with the excerpt', () => {
 });
 
 test('drawerContent: an href with a leading slash gives one slash after the origin', () => {
-  assert.equal(drawerContent({ ...doc, href: '/x' }, book, null).href, 'https://tao.windupworkshop.com/x');
-  assert.equal(drawerContent({ ...doc, href: '#/p/8' }, book, null).href, 'https://tao.windupworkshop.com/#/p/8');
+  assert.equal(drawerContent({ ...doc, href: '/x' }, book, null).href, 'https://dao.windupworkshop.com/x');
+  assert.equal(drawerContent({ ...doc, href: '#/p/8' }, book, null).href, 'https://dao.windupworkshop.com/#/p/8');
 });
 
 test('The Diamond Sutra is on the shelf and search opens a section', () => {

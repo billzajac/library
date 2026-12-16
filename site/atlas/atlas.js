@@ -29,7 +29,7 @@ const fill = (el, ...kids) => { el.replaceChildren(); dress(el, {}, kids); retur
 const ext = (href, text, attrs = {}) => h('a', { href, text, rel: 'noopener noreferrer', ...attrs });
 const zh = (t) => h('span', { lang: 'zh-Hant', text: t });
 const TEXT_NAME = { tao: 'Daodejing', yi: 'Yi Jing' };
-const taoPassage = (n) => `https://tao.windupworkshop.com/#/p/${n}`;
+const taoPassage = (n) => `https://dao.windupworkshop.com/#/p/${n}`;
 const wiki = (slug) => `https://en.wikipedia.org/wiki/${slug}`;
 
 // ---- Which text ----------------------------------------------------------------------------------------------------
@@ -88,7 +88,7 @@ function mapView(m) {
     for (const b of key.querySelectorAll('button')) b.setAttribute('aria-pressed', String(Number(b.dataset.i) === on));
     if (on < 0) { fill(detail, h('p', { class: 'muted', text: 'Choose a place.' })); return; }
     const p = m.places[on];
-    const about = (p.ref ? [] : p.texts).map((t) => ext(t === 'tao' ? 'https://tao.windupworkshop.com/#/about?s=map' : 'https://yijing.windupworkshop.com/#/about?s=origins', `${TEXT_NAME[t]}: About`));
+    const about = (p.ref ? [] : p.texts).map((t) => ext(t === 'tao' ? 'https://dao.windupworkshop.com/#/about?s=map' : 'https://yijing.windupworkshop.com/#/about?s=origins', `${TEXT_NAME[t]}: About`));
     fill(detail, h('span', { class: 'eyebrow', text: p.ref ? 'For reference' : p.texts.map((t) => TEXT_NAME[t]).join(' · ') + (p.type === 'tomb' ? ' · tomb' : '') }),
       h('h3', { text: p.name }), h('p', { text: `${p.what[0].toUpperCase()}${p.what.slice(1)}.` }),
       h('p', { class: 'small' }, about.flatMap((a, j) => (j ? [' · ', a] : [a]))));
@@ -279,7 +279,7 @@ function charsView(d) {
         c.gap ? [h('h4', { text: 'What English changes' }), h('p', { text: c.gap })] : null,
         h('p', { class: 'small' }, c.text === 'yi'
           ? ext('https://yijing.windupworkshop.com/#/about?s=story', 'More in the Yi Jing app')
-          : ext('https://tao.windupworkshop.com/#/about?s=name', 'More in the Daodejing app'))));
+          : ext('https://dao.windupworkshop.com/#/about?s=name', 'More in the Daodejing app'))));
     showStage(c, 'brush');
   };
   for (const c of d.chars) {
