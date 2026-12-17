@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadIndex, loadModel, embed, toInt8, bytesHash, searchResults } from '../site/search/core.js';
-import { mergeBooks, checkBook, loadBooks, loadExcerpts, loadModel as fetchModel, searchAll } from '../site/search/data.js';
+import { mergeBooks, checkBook, loadBooks, loadExcerpts, loadModel as fetchModel, searchAll, quoteFirst } from '../site/search/data.js';
 
 const dir = new URL('../site/model/', import.meta.url);
 const bin = readFileSync(new URL('potion-r29k-256-q4.bin', dir));
@@ -254,6 +254,8 @@ test('searchAll: a quote goes first, typed with straight quotes for a text with 
   const { index, books } = mergeBooks([big(), quote]);
   const r = searchAll(model, "don't grasp at appearances", index, Object.keys(books));
   assert.equal(index.docs[r[0][0]].book, 'quote');
+  const pill = quoteFirst("don't grasp at appearances", index, [[0, 0.9, true], [index.docs.length - 1, 0.1, true]]);
+  assert.equal(index.docs[pill[0][0]].book, 'quote', 'on a pill too');
   const words = searchAll(model, 'water flows', index, Object.keys(books));
   assert.equal(index.docs[words[0][0]].book, 'big', 'a phrase no text holds changes nothing');
 });

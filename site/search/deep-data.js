@@ -5,7 +5,7 @@
 // else every book stays on word search, because the two kinds of score do not compare. The same holds for the hub
 // scores (deep.js chapterRank): "All" takes them off for every book when one book has none.
 import { keywords, knowsAWord, searchResults, tokenize } from './core.js';
-import { searchAll, inAll } from './data.js';
+import { searchAll, inAll, quoteFirst } from './data.js';
 import {
   DEEP_DIM, DEEP_LIMIT, QUERY_PREFIX, routeDeep, chapterRank, mergeChapters, gateAccepts, loadDeep, loadChunks, makeEncoder, fnv,
 } from './deep.js';
@@ -49,7 +49,15 @@ export function hubsFor(merged, use) {
 }
 
 /** The texts and names of one book of the merged index: the corpus that routes a query on that book's pill. */
-export const corpus = (index, b) => ({ texts: index.texts.slice(b.offset, b.offset + b.count), names: index.names.slice(b.offset, b.offset + b.count) });
+// Made once per book of an index, so routeDeep's folded texts (deep.js) are made once too.
+const corpora = new WeakMap();
+export function corpus(index, b) {
+  let byBook = corpora.get(index);
+  if (!byBook) corpora.set(index, (byBook = new Map()));
+  const key = `${b.offset}:${b.count}`;
+  if (!byBook.has(key)) byBook.set(key, { texts: index.texts.slice(b.offset, b.offset + b.count), names: index.names.slice(b.offset, b.offset + b.count) });
+  return byBook.get(key);
+}
 
 const allCorpora = new WeakMap();
 /**
@@ -83,7 +91,7 @@ export async function searchAllDeep(model, q, index, books, ctx, { book = null }
   const ready = ctx && (book ? ctx.merged.ids.includes(book) : ids.every((id) => ctx.merged.ids.includes(id)));
   const routed = ready && routeDeep(q, routeCorpus(index, books, book), { keywords, knowsAWord }, model);
   if (!routed) {
-    return { mode: 'static', rows: book ? searchResults(model, q, index, { filter: (d) => index.docs[d].book === book }) : searchAll(model, q, index, ids) };
+    return { mode: 'static', rows: book ? quoteFirst(q, index, searchResults(model, q, index, { filter: (d) => index.docs[d].book === book })) : searchAll(model, q, index, ids) };
   }
   const qv = await ctx.encode(QUERY_PREFIX + q.trim());
   const use = book ? [book] : ids;

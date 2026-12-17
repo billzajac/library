@@ -164,7 +164,8 @@ export function searchAll(model, q, index, bookIds, { limit = 40 } = {}) {
   const per = bookIds.map((id) => searchResults(model, q, index, { filter: (d) => index.docs[d].book === id && inAll(index.docs[d]), limit }));
   const all = per.flat();
   const byScore = (a, b) => b[1] - a[1];
-  const merged = [...all.filter(([, , e]) => e !== false).sort(byScore), ...all.filter(([, , e]) => e === false).sort(byScore)];
+  // A quote goes first before the cut, so the cut never drops a passage that holds the whole quote.
+  const merged = quoteFirst(q, index, [...all.filter(([, , e]) => e !== false).sort(byScore), ...all.filter(([, , e]) => e === false).sort(byScore)]);
   const most = Math.min(RESERVED, Math.floor(limit / Math.max(1, bookIds.length)));
   const kept = new Map(bookIds.map((id, i) => [id, per[i].length]));
   const reserved = new Map(bookIds.map((id, i) => [id, Math.min(per[i].length, most)]));
@@ -177,12 +178,19 @@ export function searchAll(model, q, index, bookIds, { limit = 40 } = {}) {
     kept.set(id, kept.get(id) - 1);
     total--;
   }
-  // A quote: the passages that hold the whole query, as typed, go first ("don't grasp at appearances" finds the
-  // Diamond Sutra's “don’t grasp at appearances” before passages that only share its words).
+  return merged.filter((_, i) => !drop.has(i));
+}
+
+/**
+ * A quote: the rows whose passage holds the whole query, as typed, go first; the rest keep their order. "don't
+ * grasp at appearances" finds the Diamond Sutra's “don’t grasp at appearances” before passages that only share
+ * its words. A query of one word changes nothing. Used under "All" (searchAll) and on a book's pill.
+ */
+export function quoteFirst(q, index, rows) {
   const phrase = fold(q).replace(/^["']+|["']+$/g, '').replace(/[?!.]$/, '').trim();
-  const quoted = phrase.split(' ').length >= 2 ? (d) => fold(index.texts[d]).includes(phrase) : () => false;
-  const kept2 = merged.filter((_, i) => !drop.has(i));
-  return [...kept2.filter(([d]) => quoted(d)), ...kept2.filter(([d]) => !quoted(d))];
+  if (phrase.split(' ').length < 2) return rows;
+  const quoted = (d) => fold(index.texts[d]).includes(phrase);
+  return [...rows.filter(([d]) => quoted(d)), ...rows.filter(([d]) => !quoted(d))];
 }
 
 /** Text folded for a quote: lower case, no accents, straight quote marks, single spaces (as deep.js plain()). */

@@ -1,6 +1,6 @@
 // The Library search page. The query lives in the hash (#q=...), so the browser never sends it to the server.
 import { searchResults, keywords, knowsAWord } from './core.js';
-import { loadModel, loadBooks, loadExcerpts, searchAll } from './data.js';
+import { loadModel, loadBooks, loadExcerpts, searchAll, quoteFirst } from './data.js';
 import { routeDeep, deepSupported } from './deep.js';
 import { searchAllDeep, loadDeepSearch, fillDeeps, deepCachedHttp, mergeDeep, routeCorpus, DEEP_MB } from './deep-data.js';
 
@@ -244,7 +244,7 @@ async function start() {
     }
     const shown = filter === 'all'
       ? searchAll(model, q, data.index, Object.keys(data.books))
-      : searchResults(model, q, data.index, { filter: (d) => data.index.docs[d].book === filter });
+      : quoteFirst(q, data.index, searchResults(model, q, data.index, { filter: (d) => data.index.docs[d].book === filter }));
     const exact = shown.filter(([, , e]) => e !== false);
     const close = shown.filter(([, , e]) => e === false);
     words.replaceChildren(...exact.map(row));
