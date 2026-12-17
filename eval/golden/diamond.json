@@ -3,5 +3,6 @@
   {"q": "應無所住而生其心", "kind": "zh", "expect": [10]},
   {"q": "a raft", "kind": "literal", "expect": [6]},
   {"q": "How can I give without clinging to the gift?", "kind": "concept", "expect": [4, 14]},
-  {"q": "dream bubble lightning", "kind": "literal", "expect": [32]}
+  {"q": "dream bubble lightning", "kind": "literal", "expect": [32]},
+  {"q": "don't grasp at appearances", "kind": "literal", "expect": [32]}
 ]

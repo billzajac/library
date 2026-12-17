@@ -108,7 +108,21 @@ export function routeDeep(q, idx, s, model) {
   if (!p) return false;
   // names[d] holds the word form of each name of doc d (search.js loadIndex): equal to the query's words.
   const words = (p.match(/[\p{L}\p{N}]+/gu) || []).join(' ');
-  return !idx.texts.some((t) => t.includes(p)) && !idx.names.some((n) => n.includes(words));
+  return !foldedTexts(idx.texts).some((t) => t.includes(p)) && !idx.names.some((n) => n.includes(words));
+}
+
+// The texts folded as plain() folds a query: no accents, straight quote marks, single spaces. A text that keeps
+// curly quotes ("don’t") or accents ("Subhūti") then holds the quote that a reader types plainly. Made once per
+// texts array.
+const folded = new WeakMap();
+function foldedTexts(texts) {
+  let f = folded.get(texts);
+  if (!f) {
+    f = texts.map((t) => String(t).toLowerCase().normalize('NFD').replace(/\p{Mn}/gu, '')
+      .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' '));
+    folded.set(texts, f);
+  }
+  return f;
 }
 
 /** Dot product of float query qv with int8 row d of vecs, scaled back to a cosine. */

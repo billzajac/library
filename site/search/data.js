@@ -177,5 +177,14 @@ export function searchAll(model, q, index, bookIds, { limit = 40 } = {}) {
     kept.set(id, kept.get(id) - 1);
     total--;
   }
-  return merged.filter((_, i) => !drop.has(i));
+  // A quote: the passages that hold the whole query, as typed, go first ("don't grasp at appearances" finds the
+  // Diamond Sutra's “don’t grasp at appearances” before passages that only share its words).
+  const phrase = fold(q).replace(/^["']+|["']+$/g, '').replace(/[?!.]$/, '').trim();
+  const quoted = phrase.split(' ').length >= 2 ? (d) => fold(index.texts[d]).includes(phrase) : () => false;
+  const kept2 = merged.filter((_, i) => !drop.has(i));
+  return [...kept2.filter(([d]) => quoted(d)), ...kept2.filter(([d]) => !quoted(d))];
 }
+
+/** Text folded for a quote: lower case, no accents, straight quote marks, single spaces (as deep.js plain()). */
+const fold = (t) => String(t).toLowerCase().normalize('NFD').replace(/\p{Mn}/gu, '')
+  .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').trim();

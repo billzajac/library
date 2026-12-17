@@ -249,6 +249,15 @@ test('searchAll: word matches of all books first, by score; then meaning-only ma
   assert.deepEqual([...new Set(exact.map(([d]) => index.docs[d].book))].sort(), ['tao', 'yijing']);
 });
 
+test('searchAll: a quote goes first, typed with straight quotes for a text with curly ones', () => {
+  const quote = makeBook('quote', 'Quote', [['passage', 'Thirty-two', 'Don’t grasp at appearances. Water is water.']]);
+  const { index, books } = mergeBooks([big(), quote]);
+  const r = searchAll(model, "don't grasp at appearances", index, Object.keys(books));
+  assert.equal(index.docs[r[0][0]].book, 'quote');
+  const words = searchAll(model, 'water flows', index, Object.keys(books));
+  assert.equal(index.docs[words[0][0]].book, 'big', 'a phrase no text holds changes nothing');
+});
+
 test('searchAll: under the cap every result stays; the limit option caps it', () => {
   const { index, books } = mergeBooks([big(), small()]);
   const r = searchAll(model, 'water', index, Object.keys(books), { limit: 20 });
