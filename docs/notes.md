@@ -18,7 +18,7 @@ This folder is not deployed. Only `site/` goes to library.windupworkshop.com.
 - Link each reader footer to the Library and Windup Workshop in `app/index.html`.
 - Trail: `app/js/core/trail.js` in book-of-changes is copied byte for byte to the Tao app (`app/js/trail.js`) and here (`site/trail.js`; glue in `site/trail-page.js`, loaded by `share.js`). Change it in book-of-changes and copy it; the drift tests fail until you do.
 - Build in the footer: `build-stamp.js` (book-of-changes core, copied byte for byte) reads `/build.json`. The apps' CI writes it; here `npm run deploy` runs `scripts/build-stamp.mjs`, which writes no stamp when `site/` has changes not committed.
-- Deploys: a push to `main` deploys the Daodejing and Book of Changes apps and the Library (GitHub Actions, `.github/workflows/deploy.yml`, secret `CLOUDFLARE_API_TOKEN`). `npm run deploy` here still works, with a Cloudflare login.
+- Deploys: a push to `main` deploys the Daodejing, Book of Changes and Meditations apps and the Library (GitHub Actions, `.github/workflows/deploy.yml`, secret `CLOUDFLARE_API_TOKEN`). `npm run deploy` here still works, with a Cloudflare login.
 
 ## Translation and content
 
