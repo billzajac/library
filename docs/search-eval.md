@@ -218,6 +218,16 @@ Each golden query runs four ways:
 | `library/<book>` | The Library page ("All") over all the books. A chapter of another book holds its place in the list but is never a hit. |
 | `pill/<book>` | The book's pill on the Library page. |
 
+### The rest of the text of the four books joins the search (2026-12-29)
+
+Each book now exports its other reader-facing text too: character stories, Legge, Wang Bi, the parts of About and
+How, world events, oracle throws, the timeline, the map's journeys, the art and the Sanskrit. These entries answer
+word search only, so the chapter vectors did not change. No score fell under the baseline, and the baseline stays.
+
+One version failed. With one Legge entry for each line of the Yi Jing, his short dragon lines in hexagram 1 pushed
+hexagram 2 out of the first ten for "dragon" (Library Yi Jing literal recall@10 went from 100 to 88). The Yi Jing
+exports one Legge entry for each hexagram instead.
+
 ## How to read the scores
 
 The eval turns the shown results into a list of chapters (hexagrams or passages), in the order shown.

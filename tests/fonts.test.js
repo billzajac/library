@@ -155,12 +155,14 @@ test('every character the pages and the search corpora can show is in a subset, 
   for (const c of system) assert.ok(!covered.has(c), `${c} is both covered and listed`);
 });
 
-test('the system-font list stays short: Latin and Greek has none; Han is rare variants, and the trigram and hexagram signs (bound 150)', () => {
+test('the system-font list stays short: Latin and Greek has none; Han is rare variants, and the trigram and hexagram signs (bound 200)', () => {
   const listed = fonts.system.map((s) => s.split(' ')[0]);
   const signs = (c) => (c.codePointAt(0) >= 0x2190 && c.codePointAt(0) <= 0x2BFF) || (c.codePointAt(0) >= 0x4DC0 && c.codePointAt(0) <= 0x4DFF);
   const text = listed.filter((c) => !hanSide(c) && !signs(c));
   assert.deepEqual(text, [], 'a Latin or Greek letter fell to the system font');
-  assert.ok(listed.length <= 150, `${listed.length} characters fall to the system font`);
+  // 178 on 2026-12-29, when the character stories joined the search: they name old seal-script parts (㫃, 𢆶) that
+  // Noto Serif TC does not have.
+  assert.ok(listed.length <= 200, `${listed.length} characters fall to the system font`);
 });
 
 test('hanSide: Han, CJK punctuation, kana and full-width forms go to the Han font; Latin, Greek and general punctuation do not', () => {
