@@ -199,6 +199,14 @@ holds these scores. Tested and not shipped, on the golden cases: a fixed offset 
 Billy accepted this cost on 2026-12-14: the "All" view ranks the three books together, and a fair Marcus answer
 can come first.
 
+### The whole Diamond Sutra joins the search (2026-12-29)
+
+The Diamond export held only its sections, notes and questions, so "theseus" found nothing. It now also holds the
+Four lines page, the practices, the history chapters and the drawers (253 entries, from 96). Its chapter search did
+not change. One score fell: `library/tao` literal recall@10, 100 to 96. For "uncarved wood" under "All", Tao 37 (at
+place 9 before) no longer shows, because the Diamond Sutra now fills more of its reserved places. The other wanted
+passages keep their places, and hit@1, hit@3 and hit@10 did not change. The baseline of 2026-12-29 holds this score.
+
 ## What it runs
 
 Each golden query runs four ways:
